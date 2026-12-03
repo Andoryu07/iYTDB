@@ -13,21 +13,26 @@ Everything stays on your device. There is no account and no server.
   and watching streaks. Only time the video is actually playing counts: pauses and ads don't.
 - **Creators** – time spent per creator, share of your total, how many of their videos you've
   watched (tracked or logged in the diary), and a page per creator. While watching, a chip next to
-  YouTube's like button and the toolbar popup show how many videos from that creator you've seen.
+  YouTube's Subscribe button and the toolbar popup show how many videos from that creator you've
+  seen, and on a creator's channel page a progress ring shows what share of their videos you've
+  watched.
 - **Continue watching** – iYTDB remembers where you left off and, when you reopen a video, offers
   to resume (or resumes automatically, with a "Start over" option). A link with `?t=` always wins.
 - **Diary** – finished videos are logged automatically, once per day, with rewatches detected.
   Rate them with half stars, like them and add notes.
 - **Log from anywhere** – a *Log* button on YouTube watch pages and a *Now watching* card in the
-  toolbar popup add the current video to the diary (date, rating, like, rewatch, notes).
+  toolbar popup add the current video to the diary (date, rating, like, rewatch, notes). Logging a
+  video counts its full length as watched that day, whatever tracking caught.
 - **Bulk-add liked videos** – on your *Liked videos* page (or any playlist) click *Add to iYTDB
   diary*. iYTDB collects the whole list and opens a review page where you choose which videos to
   log and set their dates, ratings, likes and notes before saving.
-- **History** – every watch session, grouped by day, searchable.
+- **History** – one entry per video per day, showing where you are in the video now (it follows
+  skips forward and back) and how long you actually spent, searchable.
 - **Your data** – export to JSON, import by merging or replacing, demo data to try things out.
 - **Sync** – the app and the extension merge their histories automatically when both are in the
   same browser; between devices, export on one and import (merge) on the other.
-- Light and dark themes, desktop and phone layouts.
+- The same look as [Watchlistd](https://github.com/Andoryu07/Watchlistd): dark, black, light or
+  system theme with eight accent colours, a side rail on desktop and a tab bar on phones.
 
 ## Repository layout
 
@@ -99,8 +104,9 @@ npm run test:e2e     # end-to-end checks in Chromium (needs Playwright with its 
 
 The end-to-end checks load the built extension into Chromium against mocked YouTube pages. They
 play a video and verify what was recorded (including the creator's profile picture), log it from
-the watch page and from the popup, check the resume prompt, bulk-add a liked videos playlist
-through the review page, and check that the app and the extension sync with each other.
+the watch page and from the popup, check the channel page progress ring and the resume prompt,
+bulk-add playlists in both the classic and the newer YouTube list layouts through the review
+page, and check that the app and the extension sync with each other.
 
 Useful scripts in `apps/extension`:
 
@@ -121,7 +127,13 @@ npm run icons -w @iytdb/extension     # regenerate the icons for the extension a
    position go to the background, where the `Recorder` stores them in IndexedDB, keeps the resume
    point and logs finished videos in the diary.
 4. Creators missing a profile picture (or only known by their @handle, e.g. from a playlist) are
-   looked up on their channel page by the background now and then.
+   looked up on their channel page by the background now and then, and each stored video is
+   checked once against YouTube's public oEmbed endpoint so it sits under the right creator.
+
+## Credits
+
+Barlow Condensed by The Barlow Project Authors, used under the SIL Open Font License
+(`packages/ui/src/fonts/OFL.txt`).
 
 ## Roadmap
 
