@@ -22,10 +22,34 @@ const TILES = [
   "yt-lockup-view-model",
 ].join(",");
 
-/** The line with the views and upload date, newest layouts first. */
+/** Upload date ("4 mo ago", "Streamed 2 days ago") and views ("675K views", "▷ 675k"). */
+const DATE_TEXT = /\b(ago|streamed|premiered|scheduled|premieres)\b/i;
+const VIEWS_TEXT = /(\bviews?\b|\bwatching\b|^▷|^\d[\d.,]*\s*[KMB]?$)/i;
+
+/**
+ * Finds the element holding the upload date (or else the views) by its text,
+ * which survives YouTube renaming its classes. The tag goes right after it.
+ */
+export function findDateElement(tile: Element): Element | null {
+  let views: Element | null = null;
+  for (const el of tile.querySelectorAll("span, div, yt-formatted-string, p")) {
+    if (el.closest("h3, #video-title, [id*='title'], a#thumbnail, ytd-thumbnail, yt-thumbnail-view-model")) continue;
+    // Leaf-like elements only: their own text, not a whole block of the tile.
+    if ([...el.children].some((c) => (c.textContent ?? "").trim())) continue;
+    const text = (el.textContent ?? "").trim();
+    if (!text || text.length > 40) continue;
+    if (DATE_TEXT.test(text)) return el;
+    if (!views && VIEWS_TEXT.test(text)) views = el;
+  }
+  return views;
+}
+
+/** Class-based fallbacks for the line with the views and upload date, newest layouts first. */
 const META_LINES = [
   ".yt-content-metadata-view-model__metadata-row:last-child",
   ".yt-content-metadata-view-model-wiz__metadata-row:last-child",
+  "[class*='MetadataRow']:last-child",
+  "[class*='metadata-row']:last-child",
   "yt-content-metadata-view-model [class*='metadata-row']:last-child",
   "#metadata-line",
   "ytd-video-meta-block #metadata",
@@ -70,6 +94,14 @@ function makeTag(videoId: string): HTMLElement {
   return host;
 }
 
+let reported = false;
+/** Helps adapt to YouTube layout changes: open DevTools → Console on YouTube. */
+function reportMissingLine(tile: Element): void {
+  if (reported) return;
+  reported = true;
+  console.warn("[iYTDB] couldn't find where to put the Watched tag on this tile:", tile.tagName.toLowerCase(), tile.outerHTML.slice(0, 1500));
+}
+
 let watched = new Set<string>();
 let observer: MutationObserver | null = null;
 let scanTimer: ReturnType<typeof setTimeout> | null = null;
@@ -99,11 +131,13 @@ export function scan(root: ParentNode = document): void {
     tile.setAttribute(WATCHED_ATTR, "");
     if (existing?.getAttribute("data-video") === id && existing.isConnected) continue;
     existing?.remove();
-    const line = META_LINES.map((s) => tile.querySelector(s)).find(Boolean) ?? FALLBACKS.map((s) => tile.querySelector(s)).find(Boolean);
-    if (!line) continue;
     const tag = makeTag(id);
-    tag.style.cssText = dark ? "--green:#2fe07a;--green-bg:rgba(0,212,90,.16)" : "--green:#0a7d38;--green-bg:rgba(0,170,70,.12)";
-    line.append(tag);
+    tag.style.cssText = `${dark ? "--green:#2fe07a;--green-bg:rgba(0,212,90,.16)" : "--green:#0a7d38;--green-bg:rgba(0,170,70,.12)"};flex:none`;
+    const date = findDateElement(tile);
+    const line = META_LINES.map((s) => tile.querySelector(s)).find(Boolean) ?? FALLBACKS.map((s) => tile.querySelector(s)).find(Boolean);
+    if (date) date.after(tag);
+    else if (line) line.append(tag);
+    else reportMissingLine(tile);
   }
 }
 

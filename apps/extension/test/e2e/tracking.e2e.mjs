@@ -159,13 +159,15 @@ if (process.env.SCREENSHOT_DIR) await page.locator("yt-page-header-view-model").
 console.log("Channel page progress ring shown");
 
 // Videos in the diary get a "✓ Watched" tag on the views/date line.
-const watchedTag = page.locator("#tile-watched .yt-content-metadata-view-model__metadata-row iytdb-watched");
+const watchedTag = page.locator("#tile-watched iytdb-watched");
 await watchedTag.waitFor({ state: "attached", timeout: 10_000 });
 assert.equal(await page.locator("#tile-unwatched iytdb-watched").count(), 0, "no tag on unwatched videos");
 {
   const views = await page.locator("#tile-watched").getByText("▷ 675k").boundingBox();
   const tag = await watchedTag.boundingBox();
   assert.ok(Math.abs(views.y + views.height - (tag.y + tag.height)) <= 3, "tag sits on the views/date line");
+  assert.ok(await watchedTag.isVisible(), "tag is visible");
+  assert.equal(await watchedTag.evaluate((t) => t.previousElementSibling?.textContent), "4 mo ago", "tag follows the upload date");
 }
 await ring.getByRole("button", { name: "Show only unwatched" }).click();
 await page.locator("#tile-watched").waitFor({ state: "hidden" });

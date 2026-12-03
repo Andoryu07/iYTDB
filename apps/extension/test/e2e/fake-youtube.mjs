@@ -149,8 +149,8 @@ export function fakeChannelPage({ channelId = "UCfakechannel000000000", name = "
         <a href="/watch?v=e2eVideo001"><div style="width:300px;height:168px;background:#333"></div></a>
         <h3><a href="/watch?v=e2eVideo001">Fake video</a></h3>
         <yt-content-metadata-view-model>
-          <div class="yt-content-metadata-view-model__metadata-row"><a href="/@fakecreator">Fake Creator</a></div>
-          <div class="yt-content-metadata-view-model__metadata-row" style="display:flex;align-items:baseline;gap:4px"><span>▷ 675k</span><span>4 mo ago</span></div>
+          <div class="ytContentMetadataViewModelMetadataRow"><a href="/@fakecreator">Fake Creator</a></div>
+          <div class="ytContentMetadataViewModelMetadataRow" style="display:flex;align-items:baseline;gap:4px;white-space:nowrap;overflow:hidden"><span class="ytAttributedString">▷ 675k</span><span class="ytAttributedString">4 mo ago</span></div>
         </yt-content-metadata-view-model>
       </yt-lockup-view-model>
     </ytd-rich-item-renderer>
