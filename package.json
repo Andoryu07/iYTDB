@@ -1,0 +1,23 @@
+{
+  "name": "iytdb",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Track the YouTube videos you watch: time spent, favourite creators, resume points and a watch diary.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
