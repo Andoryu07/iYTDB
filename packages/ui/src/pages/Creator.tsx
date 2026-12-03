@@ -6,7 +6,17 @@ import { useSnapshot } from "../data";
 import { formatDay, plural, relativeTime } from "../format";
 import { Link } from "../router";
 
-export function Creator({ channelId }: { channelId: string }) {
+/** Finds a creator by id, or by @handle (links made before the creator's id was known). */
+function useResolvedChannelId(param: string): string {
+  const { channels } = useSnapshot();
+  if (channels.has(param)) return param;
+  const lower = param.toLowerCase();
+  for (const c of channels.values()) if (c.id.toLowerCase() === lower || c.handle?.toLowerCase() === lower) return c.id;
+  return param;
+}
+
+export function Creator({ channelId: param }: { channelId: string }) {
+  const channelId = useResolvedChannelId(param);
   const { stats: data, channels, videos, progress } = useSnapshot();
   const channel = channels.get(channelId);
   const sessions = useMemo(() => data.sessions.filter((s) => s.channelId === channelId), [data, channelId]);

@@ -135,12 +135,12 @@ export function fakeLockupPlaylistPage({ title = "Saved", total = 75, batch = 30
 }
 
 // A channel page with YouTube-style page data and the newer header layout.
-export function fakeChannelPage({ channelId = "UCfakechannel000000000", name = "Fake Creator", videos = 40 }) {
+export function fakeChannelPage({ channelId = "UCfakechannel000000000", name = "Fake Creator", videos = 40, handle = "@fakecreator" }) {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${name} - YouTube</title></head><body>
 <ytd-browse>
   <yt-page-header-view-model>
     <h1>${name}</h1>
-    <div>@fakecreator • 1.2K subscribers • ${videos} videos</div>
+    <div>${handle} • 1.2K subscribers • ${videos} videos</div>
     <div style="display:flex;flex-direction:column;align-items:center"><yt-flexible-actions-view-model style="display:flex;align-items:center;gap:8px"><div><button style="height:36px">Subscribe</button></div><div><button style="height:36px">Community</button></div></yt-flexible-actions-view-model></div>
   </yt-page-header-view-model>
   <div id="contents" style="display:grid;grid-template-columns:repeat(3,300px);gap:16px;font:14px Roboto,Arial,sans-serif">
@@ -169,7 +169,7 @@ export function fakeChannelPage({ channelId = "UCfakechannel000000000", name = "
     metadata: { channelMetadataRenderer: { externalId: ${JSON.stringify(channelId)}, title: ${JSON.stringify(name)} } },
     header: { pageHeaderRenderer: { content: { pageHeaderViewModel: { metadata: { contentMetadataViewModel: { metadataRows: [{ metadataParts: [{ text: { content: "1.2K subscribers" } }, { text: { content: "${videos} videos" } }] }] } } } } } },
   };
-  document.querySelector("ytd-browse").data.metadata.channelMetadataRenderer.vanityChannelUrl = "http://www.youtube.com/@fakecreator";
+  document.querySelector("ytd-browse").data.metadata.channelMetadataRenderer.vanityChannelUrl = "http://www.youtube.com/${handle}";
   // In-page navigation to another channel: the URL changes first, the page data a moment later.
   window.__switchChannel = () => {
     history.pushState(null, "", "/@othercreator/videos");

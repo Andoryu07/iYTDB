@@ -25,6 +25,9 @@ const context = await chromium.launchPersistentContext(userDataDir, {
 
 await context.route("https://www.youtube.com/**", (route) => {
   const url = new URL(route.request().url());
+  if (url.pathname.startsWith("/@handleonly")) {
+    return route.fulfill({ contentType: "text/html", body: fakeChannelPage({ channelId: "UChandleonlyxxxxxxxxxx", name: "Handle Only", videos: 10, handle: "@HandleOnly" }) });
+  }
   if (url.pathname.startsWith("/@fakecreator")) {
     return route.fulfill({ contentType: "text/html", body: fakeChannelPage({}) });
   }
@@ -183,6 +186,40 @@ await page.evaluate(() => window.__switchChannel());
 await page.locator("[data-iytdb=channel-ring]").getByText("0 of 12 videos watched").waitFor({ timeout: 15_000 });
 assert.equal(await page.getByText("1 of 40 videos watched").count(), 0, "old channel's count is gone");
 console.log("Ring follows in-page channel switches");
+
+// A creator only known by @handle (e.g. from a liked videos import) is matched
+// and merged with their channel id when you open their channel page.
+{
+  const seed = await context.newPage();
+  await seed.goto(`chrome-extension://${extensionId}/dashboard.html`);
+  await seed.evaluate(async () => {
+    const db = await new Promise((res) => {
+      const r = indexedDB.open("iytdb");
+      r.onsuccess = () => res(r.result);
+    });
+    const tx = db.transaction(["channels", "videos", "diary"], "readwrite");
+    tx.objectStore("channels").put({ id: "@HandleOnly", name: "Handle Only", handle: "@HandleOnly", firstSeenAt: 1, updatedAt: 1, detailsCheckedAt: Date.now() });
+    tx.objectStore("videos").put({ id: "handlevid01", title: "Liked from a playlist", channelId: "@HandleOnly", durationSec: 300, kind: "video", firstSeenAt: 1, updatedAt: 1, channelCheckedAt: Date.now() });
+    tx.objectStore("diary").put({ id: "d-handle", videoId: "handlevid01", watchedOn: "2026-01-01", loggedAt: 1, rewatch: false, auto: false, liked: true });
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  });
+  await seed.close();
+}
+await page.goto("https://www.youtube.com/@handleonly");
+const handleRing = page.locator("[data-iytdb=channel-ring]");
+await handleRing.getByText("1 of 10 videos watched").waitFor({ timeout: 15_000 });
+const creatorTabPromise = context.waitForEvent("page");
+await handleRing.getByRole("button", { name: /videos watched/ }).click();
+const creatorTab = await creatorTabPromise;
+await creatorTab.getByRole("heading", { name: /handle only/i }).waitFor({ timeout: 10_000 });
+assert.ok(new URL(creatorTab.url()).hash.includes("UChandleonly"), "opens the creator under their channel id");
+assert.equal(await creatorTab.getByText("Creator not found").count(), 0);
+await creatorTab.close();
+const merged = await readDb();
+assert.ok(!merged.channels.some((c) => c.id === "@HandleOnly"), "handle record merged");
+assert.equal(merged.videos.find((v) => v.id === "handlevid01").channelId, "UChandleonlyxxxxxxxxxx");
+console.log("Handle-only creators are matched from their channel page");
 
 // Resume prompt: seed a saved position for another video, then open it.
 const RESUME_ID = "e2eVideo002";

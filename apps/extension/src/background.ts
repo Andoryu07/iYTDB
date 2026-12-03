@@ -1,6 +1,7 @@
 import {
   channelStats,
   diaryForVideo,
+  mergeChannelInto,
   exportSnapshot,
   IndexedDBStore,
   loadSnapshot,
@@ -78,8 +79,29 @@ async function videoContext(videoId: string, pageChannelId?: string): Promise<Vi
 }
 
 async function channelContext(channelId?: string, handle?: string, name?: string): Promise<ChannelContext> {
-  const data = await statsView();
   const lower = handle?.toLowerCase();
+  // Creators added from a playlist may be stored under their @handle until their
+  // channel id is known. The channel page knows it, so merge them right away.
+  if (channelId?.startsWith("UC")) {
+    const channels = await store.getAll("channels");
+    const alias = channels.find((c) => c.id.startsWith("@") && ((lower && c.id.toLowerCase() === lower) || (lower && c.handle?.toLowerCase() === lower)));
+    if (alias) {
+      const target = channels.find((c) => c.id === channelId);
+      await mergeChannelInto(store, alias.id, channelId);
+      await store.put("channels", {
+        ...alias,
+        ...target,
+        id: channelId,
+        name: target?.name ?? name ?? alias.name,
+        handle: target?.handle ?? alias.handle ?? alias.id,
+        firstSeenAt: Math.min(alias.firstSeenAt, target?.firstSeenAt ?? alias.firstSeenAt),
+        updatedAt: Date.now(),
+      });
+      await diaryChanged();
+    }
+  }
+
+  const data = await statsView();
   const byName = name ? data.channels.filter((c) => c.name === name) : [];
   const channel =
     (channelId ? data.channels.find((c) => c.id === channelId) : undefined) ??
