@@ -3,12 +3,23 @@
  * single page app, so this has to follow in-page navigation) and tracks it.
  */
 import { parseVideoUrl } from "@iytdb/core";
+import type { VideoInfo } from "@iytdb/core";
+import { LogBar } from "./log-ui";
 import { isMiniplayerActive } from "./player";
 import { hideToast, offerResume } from "./resume-toast";
 import { Watch, type WatchHooks } from "./watch";
 
+let logBar: LogBar | null = null;
+
+function clearLogBar(): void {
+  logBar?.destroy();
+  logBar = null;
+}
+
 const hooks: WatchHooks = {
   onOpen(watch, { decision, settings }) {
+    clearLogBar();
+    if (watch.info && watch.info.kind !== "short") logBar = new LogBar(watch.info);
     if (!decision.resume || !watch.video) return;
     offerResume({
       video: watch.video,
@@ -27,6 +38,7 @@ function handleLocation(): void {
   const parsed = parseVideoUrl(location.href);
 
   if (!parsed) {
+    clearLogBar();
     // Keep counting while the video continues in the miniplayer.
     if (current && isMiniplayerActive()) return;
     current?.stop();
@@ -38,6 +50,7 @@ function handleLocation(): void {
 
   current?.stop();
   hideToast();
+  clearLogBar();
   current = new Watch(parsed, hooks);
   void current.start();
 }
@@ -55,6 +68,16 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", () => {
   current?.stop();
   current = null;
+});
+
+/** Lets the toolbar popup ask which video this tab is showing. */
+chrome.runtime.onMessage.addListener((message: { type?: string }, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id) return false;
+  if (message.type === "page:current-video") {
+    const info: VideoInfo | null = current && !current.isStopped ? current.info : null;
+    sendResponse(info);
+  }
+  return false;
 });
 
 handleLocation();

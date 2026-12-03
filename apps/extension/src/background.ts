@@ -1,7 +1,18 @@
-import { exportSnapshot, IndexedDBStore, loadSnapshot, mergeSnapshots, parseExport, Recorder, replaceSnapshot } from "@iytdb/core";
+import {
+  channelStats,
+  diaryForVideo,
+  exportSnapshot,
+  IndexedDBStore,
+  loadSnapshot,
+  mergeSnapshots,
+  parseExport,
+  Recorder,
+  replaceSnapshot,
+  saveDiaryLog,
+} from "@iytdb/core";
 import { ChannelDetailsFiller } from "./channel-details";
 import { matchesPattern } from "./match-pattern";
-import type { ContentMessage, OpenVideoResponse, ResponseMap } from "./messages";
+import type { ContentMessage, OpenVideoResponse, ResponseMap, VideoContext } from "./messages";
 
 const store = new IndexedDBStore();
 const recorder = new Recorder(store);
@@ -39,6 +50,21 @@ function syncWithApp(data: unknown) {
   return run;
 }
 
+async function videoContext(videoId: string, pageChannelId?: string): Promise<VideoContext> {
+  const data = await loadSnapshot(store);
+  const video = data.videos.find((v) => v.id === videoId);
+  const channelId = video?.channelId ?? pageChannelId ?? null;
+  const channel = channelId ? data.channels.find((c) => c.id === channelId || c.handle === channelId) : undefined;
+  const creator = channel ? (channelStats(data).find((s) => s.channelId === channel.id) ?? null) : null;
+  return {
+    entries: await diaryForVideo(store, videoId),
+    watchedSec: data.sessions.filter((s) => s.videoId === videoId).reduce((sum, s) => sum + s.watchedSec, 0),
+    creator,
+    channelId: channel?.id ?? channelId,
+    title: video?.title ?? null,
+  };
+}
+
 async function handle(message: ContentMessage, senderUrl?: string): Promise<ResponseMap[ContentMessage["type"]]> {
   switch (message.type) {
     case "video:open": {
@@ -59,6 +85,24 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
       await recorder.saveMetadata(message.info);
       return null;
     }
+    case "video:context":
+      return videoContext(message.videoId, message.channelId);
+    case "diary:save": {
+      await recorder.saveMetadata(message.info);
+      const entry = await saveDiaryLog(store, {
+        videoId: message.info.videoId,
+        values: message.values,
+        ...(message.entryId ? { entryId: message.entryId } : {}),
+      });
+      if (!message.info.channelAvatarUrl) scheduleChannelDetails(5000);
+      return entry;
+    }
+    case "diary:delete":
+      await store.delete("diary", message.id);
+      return null;
+    case "dashboard:open":
+      await chrome.tabs.create({ url: chrome.runtime.getURL(`dashboard.html#${message.path}`) });
+      return null;
     case "app:sync": {
       if (!isAppPage(senderUrl)) throw new Error("Sync is only allowed from the iYTDB app");
       return syncWithApp(message.data);

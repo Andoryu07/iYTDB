@@ -1,10 +1,14 @@
-import type { ExportFile, HeartbeatResult, ResumeDecision, Settings, VideoInfo, WatchSession } from "@iytdb/core";
+import type { ChannelStat, DiaryEntry, ExportFile, HeartbeatResult, LogValues, ResumeDecision, Settings, VideoInfo, WatchSession } from "@iytdb/core";
 
 /** Messages sent from the YouTube content script to the background. */
 export type ContentMessage =
   | { type: "video:open"; info: VideoInfo; requestedStartSec?: number }
   | { type: "video:heartbeat"; info: VideoInfo; session: WatchSession | null; positionSec: number }
   | { type: "video:metadata"; info: VideoInfo }
+  | { type: "video:context"; videoId: string; channelId?: string }
+  | { type: "diary:save"; info: VideoInfo; values: LogValues; entryId?: string }
+  | { type: "diary:delete"; id: string }
+  | { type: "dashboard:open"; path: string }
   | { type: "app:sync"; data: ExportFile };
 
 export interface OpenVideoResponse {
@@ -12,10 +16,26 @@ export interface OpenVideoResponse {
   settings: Settings;
 }
 
+/** What iYTDB knows about a video and its creator, for logging UIs. */
+export interface VideoContext {
+  /** Diary entries for the video, newest first. */
+  entries: DiaryEntry[];
+  /** Seconds of this video watched so far. */
+  watchedSec: number;
+  creator: ChannelStat | null;
+  /** The video's channel id as stored (may differ from the page's if merged). */
+  channelId: string | null;
+  title: string | null;
+}
+
 export interface ResponseMap {
   "video:open": OpenVideoResponse;
   "video:heartbeat": HeartbeatResult | null;
   "video:metadata": null;
+  "video:context": VideoContext;
+  "diary:save": DiaryEntry;
+  "diary:delete": null;
+  "dashboard:open": null;
   "app:sync": ExportFile;
 }
 

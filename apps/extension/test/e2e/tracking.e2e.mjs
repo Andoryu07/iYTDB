@@ -72,6 +72,29 @@ assert.equal(data.sessions.length, 1);
 assert.ok(data.sessions[0].watchedSec >= 8, "watched time recorded");
 assert.ok(data.progress[0].positionSec >= 8, "resume position recorded");
 
+// Log the video from the watch page.
+const logBar = page.locator("#top-row [data-iytdb=log-bar]");
+await logBar.getByRole("button", { name: "＋ Log" }).click();
+await logBar.getByRole("button", { name: "4 stars" }).click();
+await logBar.getByRole("button", { name: "♡ Like" }).click();
+await logBar.locator("textarea").fill("Great one");
+await logBar.getByRole("button", { name: "Save" }).click();
+await logBar.getByRole("button", { name: /Logged/ }).waitFor();
+await logBar.getByText("1 watched from this creator").waitFor();
+const afterLog = await readDb();
+assert.equal(afterLog.diary.length, 1);
+assert.equal(afterLog.diary[0].videoId, VIDEO_ID);
+assert.equal(afterLog.diary[0].rating, 4);
+assert.equal(afterLog.diary[0].liked, true);
+assert.equal(afterLog.diary[0].note, "Great one");
+if (process.env.SCREENSHOT_DIR) {
+  await logBar.getByRole("button", { name: /Logged/ }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/log-dialog.png` });
+  await logBar.getByRole("button", { name: "Cancel" }).click();
+}
+console.log("Logged from the watch page");
+
 // Resume prompt: seed a saved position for another video, then open it.
 const RESUME_ID = "e2eVideo002";
 await worker.evaluate(async (videoId) => {
