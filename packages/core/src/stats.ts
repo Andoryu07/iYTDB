@@ -27,12 +27,13 @@ export interface ChannelStat {
   name: string;
   watchedSec: number;
   /**
-   * Distinct videos from this channel you have watched: tracked with any
-   * watch time, or logged in the diary (e.g. added by hand or in bulk).
+   * Distinct videos from this channel you have watched, i.e. that are in your
+   * diary (finished, or logged by hand or in bulk). Videos you only started
+   * don't count.
    */
   videoCount: number;
-  /** Distinct videos from this channel that are in the diary. */
-  finishedCount: number;
+  /** Distinct videos from this channel you have at least started (tracked or logged). */
+  startedCount: number;
   sessionCount: number;
   lastWatchedAt: number;
 }
@@ -56,7 +57,7 @@ export function channelStats(
         name: names.get(channelId) ?? channelId,
         watchedSec: 0,
         videoCount: 0,
-        finishedCount: 0,
+        startedCount: 0,
         sessionCount: 0,
         lastWatchedAt: 0,
         videos: new Set(),
@@ -90,7 +91,7 @@ export function channelStats(
   }
 
   return [...byChannel.values()]
-    .map(({ videos, logged, ...stat }) => ({ ...stat, videoCount: videos.size, finishedCount: logged.size }))
+    .map(({ videos, logged, ...stat }) => ({ ...stat, videoCount: logged.size, startedCount: videos.size }))
     .sort((a, b) => b.watchedSec - a.watchedSec || b.videoCount - a.videoCount || b.lastWatchedAt - a.lastWatchedAt);
 }
 
@@ -197,10 +198,12 @@ export interface Summary {
   weekSec: number;
   monthSec: number;
   allTimeSec: number;
+  /** Distinct videos in the diary (the ones that count as watched). */
   videoCount: number;
+  /** Distinct videos with any watch time or diary entry. */
+  startedCount: number;
   channelCount: number;
   sessionCount: number;
-  finishedCount: number;
   /** Average seconds per day since the first recorded session. */
   dailyAverageSec: number;
   streaks: Streaks;
@@ -237,10 +240,10 @@ export function summary(data: Pick<Snapshot, "sessions" | "diary"> & { videos?: 
     weekSec: totalWatchedSec(data.sessions, { from: weekStart.getTime() }),
     monthSec: totalWatchedSec(data.sessions, { from: monthStart }),
     allTimeSec,
-    videoCount: videos.size,
+    videoCount: new Set(data.diary.map((d) => d.videoId)).size,
+    startedCount: videos.size,
     channelCount: channels.size,
     sessionCount: data.sessions.length,
-    finishedCount: new Set(data.diary.map((d) => d.videoId)).size,
     dailyAverageSec: allTimeSec / days,
     streaks: streaks(data.sessions, now),
   };

@@ -58,8 +58,8 @@ export function Creator({ channelId }: { channelId: string }) {
 
       <div className="grid tiles">
         <StatTile label="Watch time" value={formatDuration(stat.watchedSec)} />
-        <StatTile label="Videos watched" value={stat.videoCount} />
-        <StatTile label="In your diary" value={stat.finishedCount} />
+        <StatTile label="Videos watched" value={stat.videoCount} hint="in your diary" />
+        <StatTile label="Started" value={stat.startedCount - stat.videoCount} hint="not finished yet" />
         <StatTile label="First watched" value={<span style={{ fontSize: 18 }}>{formatDay(toDayKey(first))}</span>} hint={relativeTime(first)} />
       </div>
 

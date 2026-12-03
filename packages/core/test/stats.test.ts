@@ -47,7 +47,8 @@ describe("channelStats", () => {
     const stats = channelStats({ channels, sessions, diary, videos });
     expect(stats.map((s) => s.channelId)).toEqual(["B", "A"]);
     const alpha = stats.find((s) => s.channelId === "A")!;
-    expect(alpha).toMatchObject({ name: "Alpha", watchedSec: 720, videoCount: 2, sessionCount: 3, finishedCount: 1 });
+    // Only a1 is in the diary; a2 was merely started.
+    expect(alpha).toMatchObject({ name: "Alpha", watchedSec: 720, videoCount: 1, startedCount: 2, sessionCount: 3 });
   });
   it("falls back to the id when the channel is unknown", () => {
     const stats = channelStats({ channels: [], sessions: [sess("x", "Z", 0, 10)] });
@@ -97,10 +98,10 @@ describe("summary", () => {
     expect(s).toMatchObject({
       todaySec: 1120,
       allTimeSec: 1720,
-      videoCount: 3,
+      videoCount: 1,
+      startedCount: 3,
       channelCount: 2,
       sessionCount: 4,
-      finishedCount: 1,
     });
     // 2024-05-03 is a Friday; the week started Monday 2024-04-29.
     expect(s.weekSec).toBe(1720);
@@ -126,19 +127,20 @@ describe("diary-only videos", () => {
 
   it("counts logged videos per creator, including creators without watch time", () => {
     const stats = channelStats({ channels: moreChannels, sessions, diary: logged, videos: moreVideos });
-    expect(stats.find((s) => s.channelId === "B")).toMatchObject({ videoCount: 2, finishedCount: 1, watchedSec: 1000 });
-    expect(stats.find((s) => s.channelId === "C")).toMatchObject({ name: "Gamma", videoCount: 1, finishedCount: 1, watchedSec: 0, sessionCount: 0 });
+    expect(stats.find((s) => s.channelId === "B")).toMatchObject({ videoCount: 1, startedCount: 2, watchedSec: 1000 });
+    expect(stats.find((s) => s.channelId === "C")).toMatchObject({ name: "Gamma", videoCount: 1, startedCount: 1, watchedSec: 0, sessionCount: 0 });
   });
 
   it("applies the range to diary days", () => {
     const stats = channelStats({ channels: moreChannels, sessions, diary: logged, videos: moreVideos }, { from: at(2024, 5, 1, 9) });
     expect(stats.find((s) => s.channelId === "C")).toBeUndefined();
-    expect(stats.find((s) => s.channelId === "A")!.finishedCount).toBe(1);
+    expect(stats.find((s) => s.channelId === "A")!.videoCount).toBe(1);
   });
 
   it("includes logged videos in the summary", () => {
     const s = summary({ sessions, diary: logged, videos: moreVideos }, at(2024, 5, 4));
-    expect(s.videoCount).toBe(5);
+    expect(s.videoCount).toBe(3);
+    expect(s.startedCount).toBe(5);
     expect(s.channelCount).toBe(3);
   });
 });

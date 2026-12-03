@@ -50,7 +50,7 @@ export function Overview() {
         <StatTile label="This week" value={formatDuration(s.weekSec)} />
         <StatTile label="This month" value={formatDuration(s.monthSec)} />
         <StatTile label="All time" value={formatDuration(s.allTimeSec)} hint={`≈ ${formatDuration(s.dailyAverageSec)} a day`} />
-        <StatTile label="Videos" value={s.videoCount.toLocaleString()} hint={`${s.finishedCount.toLocaleString()} in your diary`} />
+        <StatTile label="Videos watched" value={s.videoCount.toLocaleString()} hint={`${s.startedCount.toLocaleString()} started`} />
         <StatTile label="Streak" value={plural(s.streaks.current, "day")} hint={`Longest: ${plural(s.streaks.longest, "day")}`} />
       </div>
 
