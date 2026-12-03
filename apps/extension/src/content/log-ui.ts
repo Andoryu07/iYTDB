@@ -29,7 +29,7 @@ button { font: inherit; cursor: pointer; }
   border-top: 4px solid var(--accent); background: var(--surface); color: var(--text); font-size: 14px;
   display: flex; flex-direction: column; gap: 14px;
 }
-h2 { margin: 0; font-family: "Barlow Condensed", "Arial Narrow", "Roboto", sans-serif; font-size: 22px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
 .video { display: flex; gap: 12px; align-items: center; }
 .video img { width: 112px; aspect-ratio: 16 / 9; object-fit: cover; flex: none; background: var(--pill); }
 .video .title { font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -46,13 +46,13 @@ textarea { resize: vertical; min-height: 64px; }
 .star button { position: absolute; top: 0; bottom: 0; width: 50%; border: 0; padding: 0; background: transparent; }
 .star button.l { left: 0; } .star button.r { right: 0; }
 .rating-label { min-width: 32px; color: var(--muted); font-size: 12px; margin-left: 6px; }
-.like { height: 36px; padding: 0 14px; border-radius: 0; border: 0; background: var(--pill); color: var(--text); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.like { height: 36px; padding: 0 14px; border-radius: 0; border: 0; background: var(--pill); color: var(--text); font-weight: 600; }
 .like[aria-pressed="true"] { color: #ff2d55; background: rgba(255, 45, 85, 0.14); }
 .check { display: flex; gap: 8px; align-items: center; }
 .history { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .actions { display: flex; justify-content: space-between; gap: 8px; }
 .actions .right { display: flex; gap: 8px; margin-left: auto; }
-.btn { height: 38px; padding: 0 16px; border-radius: 0; border: 0; background: var(--pill); color: var(--text); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.btn { height: 38px; padding: 0 16px; border-radius: 0; border: 0; background: var(--pill); color: var(--text); font-weight: 600; }
 .btn.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; }
 .btn.danger { color: #ff3b30; background: transparent; }
 .error { color: #ef4444; }

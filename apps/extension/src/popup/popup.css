@@ -1,14 +1,14 @@
 body { margin: 0; }
 .popup { width: 350px; padding: 14px; display: flex; flex-direction: column; gap: 14px; min-height: 0; border-top: 4px solid var(--accent); }
-.popup header strong { font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; letter-spacing: 0.02em; }
+.popup header strong { font-family: var(--font-display); font-size: 1.45rem; font-weight: 800; letter-spacing: -0.03em; }
 .popup .btn { white-space: nowrap; }
-.popup h3 { font-family: var(--font-display); font-size: 0.9rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-2); margin-bottom: 6px; }
+.popup h3 { font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-2); margin-bottom: 6px; }
 .popup .list { background: var(--surface); }
 .popup .list > li { padding: 0; }
 .popup-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .popup-tiles > div { background: var(--surface); padding: 10px 10px 8px; display: flex; flex-direction: column-reverse; align-items: center; }
-.popup-tiles .label { font-family: var(--font-display); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); }
-.popup-tiles strong { font-family: var(--font-display); font-size: 1.45rem; font-weight: 800; line-height: 1.1; }
+.popup-tiles .label { font-family: var(--font-mono); font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
+.popup-tiles strong { font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; }
 .link-row {
   display: flex; width: 100%; gap: 10px; justify-content: space-between; align-items: center;
   padding: 9px 12px; border: 0; background: transparent; cursor: pointer; text-align: left;
@@ -17,6 +17,6 @@ body { margin: 0; }
 .now-card { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .now-thumb { width: 104px; aspect-ratio: 16 / 9; object-fit: cover; flex: none; background: var(--surface-2); }
 .creator-count { text-align: left; border: 0; background: var(--accent-soft); color: var(--text); padding: 8px 10px; cursor: pointer; font-size: 13px; }
-.creator-count strong { font-family: var(--font-display); font-size: 1.05rem; }
+.creator-count strong { font-family: var(--font-display); font-size: 1.05rem; letter-spacing: -0.02em; }
 .creator-count:hover { filter: brightness(1.1); }
 .log-form .star { font-size: 26px; }

@@ -1,14 +1,14 @@
 /* =========================================================
-   iYTDB dashboard — "poster" style shared with Watchlistd:
-   flat solid surfaces, square corners, saturated accent,
-   condensed uppercase display type.
+   iYTDB dashboard: flat solid surfaces, square corners, a
+   saturated accent, a characterful grotesque for headings and
+   numbers, and a monospace for labels and data.
    ========================================================= */
 
-/* Barlow Condensed — SIL Open Font License, see fonts/OFL.txt */
-@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("./fonts/barlow-condensed-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("./fonts/barlow-condensed-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("./fonts/barlow-condensed-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("./fonts/barlow-condensed-800-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* Fonts (SIL Open Font License): Bricolage Grotesque for headings and figures,
+   JetBrains Mono for labels, times and other small data. */
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
+@import "@fontsource/jetbrains-mono/latin-500.css";
+@import "@fontsource/jetbrains-mono/latin-700.css";
 
 /* ---------- Tokens (dark is the default) ---------- */
 :root {
@@ -42,7 +42,8 @@
   --rail-w: 92px;
   --tabbar-h: 62px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Barlow Condensed", "Arial Narrow", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   font: 400 15px/1.45 var(--font);
   color: var(--text);
@@ -79,8 +80,8 @@
 .iytdb a { color: inherit; text-decoration: none; }
 .iytdb a:hover { color: var(--accent-ink); }
 .iytdb h1, .iytdb h2, .iytdb h3 { margin: 0; line-height: 1.15; }
-.iytdb h1 { font-family: var(--font-display); font-size: 2rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
-.iytdb h2 { font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
+.iytdb h1 { font-family: var(--font-display); font-size: 2.15rem; font-weight: 800; letter-spacing: -0.035em; }
+.iytdb h2 { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; letter-spacing: -0.015em; }
 .iytdb h3 { font-size: 0.95rem; font-weight: 700; }
 .iytdb button, .iytdb input, .iytdb select, .iytdb textarea { font: inherit; color: inherit; }
 .iytdb ::selection { background: var(--accent-soft); }
@@ -98,7 +99,7 @@
 .nav a {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
   height: 64px; color: var(--text-3);
-  font-family: var(--font-display); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  font-family: var(--font-mono); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
 }
 .nav a svg { width: 23px; height: 23px; flex: none; }
 .nav a:hover { color: var(--text); }
@@ -122,7 +123,7 @@
 .page-header p { margin: 6px 0 0; color: var(--text-2); max-width: 64ch; }
 .section { margin-top: 28px; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
-.section-head a { color: var(--accent-ink); font-family: var(--font-display); font-weight: 800; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.section-head a { color: var(--accent-ink); font-family: var(--font-mono); font-weight: 700; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; }
 
 /* ---------- Generic blocks ---------- */
 .card { background: var(--surface); border-radius: 0; }
@@ -135,8 +136,8 @@
 .grid.videos { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 18px 14px; }
 
 .tile { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 2px; }
-.tile .label { order: 2; color: var(--text-3); font-family: var(--font-display); font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
-.tile .value { order: 1; font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.tile .label { order: 2; color: var(--text-3); font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.tile .value { order: 1; font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .tile .hint { order: 3; color: var(--text-3); font-size: 0.78rem; }
 
 .muted { color: var(--text-2); }
@@ -153,11 +154,11 @@
 .list > li:first-child { border-top: 0; }
 
 .empty { padding: 48px 16px; text-align: center; color: var(--text-2); }
-.empty strong { display: block; color: var(--text); font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; margin-bottom: 6px; }
+.empty strong { display: block; color: var(--text); font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
 
 .badge, .tag {
   display: inline-flex; align-items: center; padding: 2px 7px; background: var(--surface-2); color: var(--text-2);
-  font-family: var(--font-display); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  font-family: var(--font-mono); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
 }
 .badge { background: var(--accent-soft); color: var(--accent-ink); }
 
@@ -165,26 +166,26 @@
 .thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--surface-2); flex: none; }
 .thumb::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); pointer-events: none; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.thumb .placeholder { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 30px; font-weight: 800; color: #fff; }
+.thumb .placeholder { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 34px; font-weight: 800; letter-spacing: -0.04em; color: #fff; }
 .thumb .badge {
   position: absolute; right: 0; bottom: 4px; padding: 2px 6px; background: #000; color: #fff;
-  font-family: var(--font-display); font-size: 0.85rem; font-weight: 800; letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; font-variant-numeric: tabular-nums;
 }
 .thumb .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, 0.3); }
 .thumb .bar > span { display: block; height: 100%; background: var(--accent); }
-.avatar { width: 36px; height: 36px; flex: none; overflow: hidden; display: grid; place-items: center; color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 17px; }
+.avatar { width: 36px; height: 36px; flex: none; overflow: hidden; display: grid; place-items: center; color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 17px; letter-spacing: -0.03em; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .avatar.lg { width: 72px; height: 72px; font-size: 32px; }
 .share { height: 6px; background: var(--surface-2); overflow: hidden; }
 .share > span { display: block; height: 100%; background: var(--accent); }
 .stars { color: var(--star); letter-spacing: 1px; white-space: nowrap; }
-.score { font-family: var(--font-display); font-weight: 800; color: var(--star); font-variant-numeric: tabular-nums; }
+.score { font-family: var(--font-mono); font-weight: 700; color: var(--star); font-variant-numeric: tabular-nums; }
 
 /* ---------- Controls ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 16px;
   border: 0; border-radius: 0; background: var(--surface-2); color: var(--text); cursor: pointer;
-  font-family: var(--font-display); font-size: 1rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  font-family: var(--font-display); font-size: 0.95rem; font-weight: 650; letter-spacing: -0.01em;
 }
 :root[data-theme="light"] .btn:not(.primary):not(.ghost) { background: #e6e2d8; }
 .btn:hover { filter: brightness(1.12); }
@@ -204,14 +205,14 @@
 .segmented { display: inline-flex; background: var(--surface); }
 .segmented button {
   border: 0; background: transparent; padding: 0 12px; min-height: 36px; cursor: pointer; color: var(--text-2); white-space: nowrap;
-  font-family: var(--font-display); font-size: 0.95rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  font-family: var(--font-display); font-size: 0.9rem; font-weight: 650; letter-spacing: -0.01em;
   border-bottom: 3px solid transparent;
 }
 .segmented button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); border-bottom-color: var(--accent); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip {
   min-height: 32px; padding: 0 12px; border: 0; background: var(--surface-2); color: var(--text-2); cursor: pointer;
-  font-family: var(--font-display); font-size: 0.9rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  font-family: var(--font-display); font-size: 0.88rem; font-weight: 650; letter-spacing: -0.01em;
 }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast); }
 .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
@@ -224,7 +225,7 @@
 .chart .bar { fill: var(--series-1); }
 .chart .bar.active { fill: var(--text); }
 .chart .grid-line { stroke: var(--grid); stroke-width: 1; }
-.chart .axis-label { fill: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .axis-label { fill: var(--text-3); font-family: var(--font-mono); font-size: 10px; font-variant-numeric: tabular-nums; }
 .chart rect:focus { outline: none; }
 .chart-tools { display: flex; justify-content: flex-end; margin-top: 4px; }
 .chart .tooltip {
@@ -234,7 +235,7 @@
 .chart-table { max-height: 260px; overflow: auto; }
 .chart-table table { width: 100%; border-collapse: collapse; }
 .chart-table th, .chart-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); }
-.chart-table th { color: var(--text-2); font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.chart-table th { color: var(--text-2); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
 .chart-card { padding: 16px 18px 12px; }
 .chart-card .section-head { margin-bottom: 18px; }
 
@@ -243,9 +244,9 @@
 .ac-scroll { overflow-x: auto; margin: 0 -18px; padding: 0 18px 4px; scrollbar-width: none; }
 .ac-scroll::-webkit-scrollbar { display: none; }
 .ac-grid { --cell: 12px; --gap: 3px; display: grid; grid-template-columns: 28px auto; column-gap: 4px; width: max-content; margin: 0 auto; }
-.ac-months { grid-column: 2; display: grid; grid-template-columns: repeat(var(--weeks), var(--cell)); column-gap: var(--gap); height: 16px; color: var(--text-3); font-size: 0.66rem; font-weight: 700; }
+.ac-months { grid-column: 2; display: grid; grid-template-columns: repeat(var(--weeks), var(--cell)); column-gap: var(--gap); height: 16px; color: var(--text-3); font-family: var(--font-mono); font-size: 0.62rem; font-weight: 500; }
 .ac-months span { white-space: nowrap; }
-.ac-days { grid-row: 2; display: grid; grid-template-rows: repeat(7, var(--cell)); row-gap: var(--gap); color: var(--text-3); font-size: 0.6rem; font-weight: 700; line-height: var(--cell); }
+.ac-days { grid-row: 2; display: grid; grid-template-rows: repeat(7, var(--cell)); row-gap: var(--gap); color: var(--text-3); font-family: var(--font-mono); font-size: 0.58rem; font-weight: 500; line-height: var(--cell); }
 .ac-weeks { grid-row: 2; grid-column: 2; display: flex; gap: var(--gap); }
 .ac-week { display: grid; grid-template-rows: repeat(7, var(--cell)); gap: var(--gap); }
 .ac-cell { display: block; width: var(--cell); height: var(--cell); background: var(--surface-2); }
@@ -263,16 +264,16 @@
 .diary-layout { display: block; }
 .diary-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .diary-stats > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 4px 12px; background: var(--surface); }
-.diary-stats .big { font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.diary-stats .label { color: var(--text-3); font-family: var(--font-display); font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
+.diary-stats .big { font-family: var(--font-display); font-size: 1.9rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.diary-stats .label { color: var(--text-3); font-family: var(--font-mono); font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
 .diary-toolbar { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; flex-wrap: wrap; }
 .diary-toolbar .chips { flex: 1; }
 .diary-toolbar .select { min-height: 34px; padding: 4px 10px; }
 .month { margin-top: 18px; }
-.month-title {
+.iytdb .month-title {
   position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center;
   margin: 0 0 2px; padding: 8px 0; background: var(--bg);
-  font-family: var(--font-display); font-size: 0.95rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2);
+  font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2);
 }
 .month-title .count { padding: 1px 8px; background: var(--surface-2); letter-spacing: 0.02em; text-transform: none; font-variant-numeric: tabular-nums; }
 .diary-list { list-style: none; margin: 0; padding: 0; }
@@ -281,8 +282,8 @@
 .diary-row:hover { background: var(--surface); }
 .diary-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .diary-day { flex: none; width: 40px; display: flex; flex-direction: column; align-items: center; }
-.day-num { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.day-name { font-family: var(--font-display); font-size: 0.72rem; font-weight: 800; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.day-num { font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.day-name { font-family: var(--font-mono); font-size: 0.62rem; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; }
 .diary-thumb { width: 112px; flex: none; }
 .diary-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .diary-title { font-weight: 750; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -313,14 +314,14 @@
 /* ---------- History ---------- */
 .history-day { margin-top: 18px; }
 .history-day .list { background: var(--surface); }
-.history-row .time { width: 64px; flex: none; white-space: nowrap; }
+.history-row .time { width: 64px; flex: none; white-space: nowrap; font-family: var(--font-mono); font-size: 0.72rem; }
 .history-progress { height: 3px; background: var(--surface-2); margin-top: 6px; max-width: 320px; }
 .history-progress > span { display: block; height: 100%; background: var(--accent); }
 .history-where { align-items: flex-end; flex: none; text-align: right; }
-.history-where strong { font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; }
+.history-where strong { font-family: var(--font-mono); font-size: 0.95rem; font-weight: 700; }
 .mini-thumb { width: 104px; flex: none; }
 .video-hero { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
-.creator-row .rank { width: 28px; text-align: right; flex: none; font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; }
+.creator-row .rank { width: 28px; text-align: right; flex: none; font-family: var(--font-mono); font-size: 0.9rem; font-weight: 700; }
 @media (max-width: 560px) {
   .history-row .time { display: none; }
   .mini-thumb { width: 76px; }
@@ -359,7 +360,7 @@
 .welcome-steps li { padding: 14px 16px; }
 .step {
   width: 30px; height: 30px; flex: none; display: grid; place-items: center;
-  background: var(--accent); color: var(--accent-contrast); font-family: var(--font-display); font-weight: 800; font-size: 1.1rem;
+  background: var(--accent); color: var(--accent-contrast); font-family: var(--font-mono); font-weight: 700; font-size: 0.95rem;
 }
 
 /* ---------- Bulk logging ---------- */
