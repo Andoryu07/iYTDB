@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { BookIcon, ClockIcon, GearIcon, HomeIcon, PlayIcon, UsersIcon } from "./components/icons";
 import { Empty } from "./components/common";
 import { DataProvider, useData } from "./data";
+import { Continue } from "./pages/Continue";
 import { Creator } from "./pages/Creator";
 import { Creators } from "./pages/Creators";
 import { Diary } from "./pages/Diary";
@@ -30,6 +31,7 @@ const NAV = [
 
 export const routes: Route[] = [
   { path: "/", render: () => <Overview /> },
+  { path: "/continue", render: () => <Continue /> },
   { path: "/creators", render: () => <Creators /> },
   { path: "/creators/:id", render: ({ id }) => <Creator channelId={id!} /> },
   { path: "/history", render: () => <History /> },

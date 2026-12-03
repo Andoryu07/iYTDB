@@ -128,3 +128,20 @@ describe("diary", () => {
     expect(container.querySelector("dialog")).toBeNull();
   });
 });
+
+describe("continue watching", () => {
+  it("lists unfinished videos and can mark one as watched", async () => {
+    const { container, store } = await mount(true);
+    await goTo("/continue");
+    const buttons = [...container.querySelectorAll("button")].filter((b) => b.textContent === "Mark as watched");
+    const before = buttons.length;
+    expect(before).toBeGreaterThan(0);
+    const { act } = await import("react");
+    await act(async () => {
+      buttons[0]!.click();
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect([...container.querySelectorAll("button")].filter((b) => b.textContent === "Mark as watched").length).toBe(before - 1);
+    expect((await store.getAll("progress")).filter((p) => p.completed).length).toBeGreaterThan(0);
+  });
+});
