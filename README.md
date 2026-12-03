@@ -38,8 +38,9 @@ Everything stays on your device. There is no account and no server.
 - **Your data** – export to JSON, import by merging or replacing, demo data to try things out.
 - **Sync** – the app and the extension merge their histories automatically when both are in the
   same browser; between devices, export on one and import (merge) on the other.
-- The same look as [Watchlistd](https://github.com/Andoryu07/Watchlistd): dark, black, light or
-  system theme with eight accent colours, a side rail on desktop and a tab bar on phones.
+- Its own look: flat surfaces, a saturated accent, Bricolage Grotesque and JetBrains Mono type
+  and a two-tone icon set; dark, black, light or system theme with eight accent colours, a side
+  rail on desktop and a tab bar on phones.
 
 ## Repository layout
 
@@ -139,8 +140,9 @@ npm run icons -w @iytdb/extension     # render branding/icon.svg to the extensio
 
 ## Credits
 
-Barlow Condensed by The Barlow Project Authors, used under the SIL Open Font License
-(`packages/ui/src/fonts/OFL.txt`).
+Bricolage Grotesque (by Mathieu Triay) and JetBrains Mono (by JetBrains), both used under the
+SIL Open Font License and bundled from the [Fontsource](https://fontsource.org) packages, which
+include the licence texts.
 
 ## Roadmap
 
