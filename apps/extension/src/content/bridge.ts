@@ -3,7 +3,8 @@
  * reliable metadata (channel id, exact duration) that the DOM does not expose.
  * It only reads; all storage happens in the extension.
  */
-import { BRIDGE_SOURCE, isContentRequest, type BridgeMessage, type RawPlayerInfo } from "./protocol";
+import { collectPlaylist, playlistTitle } from "./playlist-reader";
+import { BRIDGE_SOURCE, isContentRequest, isPlaylistRequest, type BridgeMessage, type PlaylistBridgeMessage, type RawPlayerInfo } from "./protocol";
 
 interface YtPlayerResponse {
   videoDetails?: {
@@ -103,6 +104,18 @@ function findPlayerInfo(videoId: string): RawPlayerInfo | null {
   const initial = fromResponse((window as unknown as { ytInitialPlayerResponse?: YtPlayerResponse }).ytInitialPlayerResponse);
   return initial?.videoId === videoId ? initial : null;
 }
+
+const post = (message: BridgeMessage | PlaylistBridgeMessage) => window.postMessage(message, window.location.origin);
+
+let collecting = false;
+window.addEventListener("message", (event) => {
+  if (event.source !== window || !isPlaylistRequest(event.data) || collecting) return;
+  const { id } = event.data;
+  collecting = true;
+  void collectPlaylist((count) => post({ source: BRIDGE_SOURCE, type: "playlist-progress", id, count }))
+    .then((items) => post({ source: BRIDGE_SOURCE, type: "playlist-items", id, title: playlistTitle(), items }))
+    .finally(() => (collecting = false));
+});
 
 window.addEventListener("message", (event) => {
   if (event.source !== window || !isContentRequest(event.data)) return;

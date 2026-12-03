@@ -5,6 +5,7 @@
 import { parseVideoUrl } from "@iytdb/core";
 import type { VideoInfo } from "@iytdb/core";
 import { LogBar } from "./log-ui";
+import { PlaylistButton, playlistIdFromUrl } from "./playlist-button";
 import { isMiniplayerActive } from "./player";
 import { hideToast, offerResume } from "./resume-toast";
 import { Watch, type WatchHooks } from "./watch";
@@ -32,9 +33,21 @@ const hooks: WatchHooks = {
 let current: Watch | null = null;
 let lastHref = "";
 
+let playlistButton: PlaylistButton | null = null;
+let playlistId: string | null = null;
+
+function handlePlaylist(): void {
+  const id = playlistIdFromUrl(location.href);
+  if (id === playlistId) return;
+  playlistButton?.destroy();
+  playlistButton = id ? new PlaylistButton(id) : null;
+  playlistId = id;
+}
+
 function handleLocation(): void {
   if (location.href === lastHref) return;
   lastHref = location.href;
+  handlePlaylist();
   const parsed = parseVideoUrl(location.href);
 
   if (!parsed) {

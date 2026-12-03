@@ -1,4 +1,15 @@
-import type { ChannelStat, DiaryEntry, ExportFile, HeartbeatResult, LogValues, ResumeDecision, Settings, VideoInfo, WatchSession } from "@iytdb/core";
+import type {
+  ChannelStat,
+  DiaryEntry,
+  ExportFile,
+  HeartbeatResult,
+  LogValues,
+  ResumeDecision,
+  Settings,
+  VideoCandidate,
+  VideoInfo,
+  WatchSession,
+} from "@iytdb/core";
 
 /** Messages sent from the YouTube content script to the background. */
 export type ContentMessage =
@@ -9,12 +20,31 @@ export type ContentMessage =
   | { type: "diary:save"; info: VideoInfo; values: LogValues; entryId?: string }
   | { type: "diary:delete"; id: string }
   | { type: "dashboard:open"; path: string }
+  | { type: "import:stage"; source: ImportSource; items: VideoCandidate[] }
+  | { type: "channels:fill" }
   | { type: "app:sync"; data: ExportFile };
 
 export interface OpenVideoResponse {
   decision: ResumeDecision;
   settings: Settings;
 }
+
+/** Where a batch of videos to review came from. */
+export interface ImportSource {
+  title: string;
+  listId: string;
+  /** True for the Liked videos playlist: entries default to liked. */
+  liked: boolean;
+}
+
+/** Videos waiting in the dashboard's review page, kept in extension storage. */
+export interface PendingImport {
+  source: ImportSource;
+  items: VideoCandidate[];
+  createdAt: number;
+}
+
+export const PENDING_IMPORT_KEY = "pendingImport";
 
 /** What iYTDB knows about a video and its creator, for logging UIs. */
 export interface VideoContext {
@@ -36,6 +66,8 @@ export interface ResponseMap {
   "diary:save": DiaryEntry;
   "diary:delete": null;
   "dashboard:open": null;
+  "import:stage": null;
+  "channels:fill": null;
   "app:sync": ExportFile;
 }
 

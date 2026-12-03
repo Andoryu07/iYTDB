@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
-import { fakeWatchPage } from "./fake-youtube.mjs";
+import { fakePlaylistPage, fakeWatchPage } from "./fake-youtube.mjs";
 
 // Resolved with require so a globally installed Playwright works too.
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -25,6 +25,9 @@ const context = await chromium.launchPersistentContext(userDataDir, {
 
 await context.route("https://www.youtube.com/**", (route) => {
   const url = new URL(route.request().url());
+  if (url.pathname === "/playlist") {
+    return route.fulfill({ contentType: "text/html", body: fakePlaylistPage({}) });
+  }
   if (url.pathname === "/watch") {
     return route.fulfill({ contentType: "text/html", body: fakeWatchPage({ videoId: url.searchParams.get("v") }) });
   }
@@ -134,6 +137,35 @@ if (process.env.SCREENSHOT) await page.locator("#movie_player").screenshot({ pat
 await page.goto(`https://www.youtube.com/watch?v=${RESUME_ID}&t=30`);
 await page.waitForTimeout(4000);
 assert.equal(await page.locator("[data-iytdb=toast]").count(), 0, "no prompt with ?t=");
+
+// Bulk-add the Liked videos playlist through the review page.
+await page.goto("https://www.youtube.com/playlist?list=LL");
+const addButton = page.locator("[data-iytdb=playlist-button]").getByRole("button");
+await addButton.waitFor();
+const reviewPagePromise = context.waitForEvent("page");
+await addButton.click();
+const review = await reviewPagePromise;
+await review.getByText("130 videos from").waitFor({ timeout: 60_000 });
+console.log("Collected the whole playlist");
+const firstRow = review.locator(".bulk-row").first();
+await firstRow.getByRole("radio", { name: "3.5 stars", exact: true }).click();
+await firstRow.getByLabel("Note").fill("Classic");
+await review.getByRole("button", { name: "Select none" }).click();
+await firstRow.getByRole("checkbox").first().check();
+await review.locator(".bulk-row").nth(1).getByRole("checkbox").first().check();
+if (process.env.SCREENSHOT_DIR) await review.screenshot({ path: `${process.env.SCREENSHOT_DIR}/bulk-review.png` });
+await review.getByRole("button", { name: "Add 2 videos to diary" }).click();
+await review.getByRole("heading", { name: "Diary", exact: true }).waitFor();
+const afterBulk = await readDb();
+const bulkEntries = afterBulk.diary.filter((e) => e.videoId.startsWith("pl"));
+assert.equal(bulkEntries.length, 2);
+const classic = bulkEntries.find((e) => e.note === "Classic");
+assert.ok(classic, "note saved");
+assert.equal(classic.rating, 3.5);
+assert.equal(classic.liked, true, "liked videos default to liked");
+assert.ok(afterBulk.channels.some((c) => c.id === "UCcreator0xxxxxxxxxxx" && c.handle === "@creator0"));
+assert.ok(!afterBulk.videos.some((v) => v.id === "deletedvid1"), "deleted videos skipped");
+console.log("Bulk-added liked videos");
 
 await context.close();
 console.log(`OK (extension ${extensionId})`);

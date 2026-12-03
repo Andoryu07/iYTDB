@@ -12,7 +12,7 @@ import {
 } from "@iytdb/core";
 import { ChannelDetailsFiller } from "./channel-details";
 import { matchesPattern } from "./match-pattern";
-import type { ContentMessage, OpenVideoResponse, ResponseMap, VideoContext } from "./messages";
+import { PENDING_IMPORT_KEY, type ContentMessage, type OpenVideoResponse, type PendingImport, type ResponseMap, type VideoContext } from "./messages";
 
 const store = new IndexedDBStore();
 const recorder = new Recorder(store);
@@ -102,6 +102,15 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
       return null;
     case "dashboard:open":
       await chrome.tabs.create({ url: chrome.runtime.getURL(`dashboard.html#${message.path}`) });
+      return null;
+    case "import:stage": {
+      const pending: PendingImport = { source: message.source, items: message.items, createdAt: Date.now() };
+      await chrome.storage.local.set({ [PENDING_IMPORT_KEY]: pending });
+      await chrome.tabs.create({ url: chrome.runtime.getURL("dashboard.html#/import") });
+      return null;
+    }
+    case "channels:fill":
+      scheduleChannelDetails(2000);
       return null;
     case "app:sync": {
       if (!isAppPage(senderUrl)) throw new Error("Sync is only allowed from the iYTDB app");
