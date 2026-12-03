@@ -34,6 +34,7 @@ async function writeManifest() {
 
 const entryPoints = {
   background: join(root, "src/background.ts"),
+  bridge: join(root, "src/content/bridge.ts"),
 };
 
 const options = {

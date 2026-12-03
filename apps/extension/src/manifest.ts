@@ -14,6 +14,14 @@ export function buildManifest(browser: TargetBrowser, version: string): Record<s
     icons,
     permissions: ["storage", "unlimitedStorage"],
     host_permissions: YOUTUBE_MATCHES,
+    content_scripts: [
+      {
+        matches: YOUTUBE_MATCHES,
+        js: ["bridge.js"],
+        run_at: "document_start",
+        world: "MAIN",
+      },
+    ],
   };
 
   if (browser === "chrome") {
