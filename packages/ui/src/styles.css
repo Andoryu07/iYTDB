@@ -204,3 +204,23 @@
   .history-row .time { display: none; }
   .mini-thumb { width: 72px; }
 }
+
+/* Diary */
+.diary-row .day { width: 40px; flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.diary-row .day .num { font-size: 20px; font-weight: 700; }
+.diary-meta { flex: none; gap: 8px; }
+.liked { color: #e0457b; display: inline-flex; }
+.dialog {
+  border: 1px solid var(--border); border-radius: 14px; padding: 20px; width: min(440px, calc(100vw - 32px));
+  background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+.dialog::backdrop { background: rgba(10, 10, 20, 0.5); }
+.btn.like.on { color: #e0457b; border-color: #e0457b; }
+.star-input { display: inline-flex; align-items: center; }
+.star { position: relative; display: inline-block; font-size: 28px; line-height: 1; width: 1em; }
+.star-bg { color: var(--border); }
+.star-fg { position: absolute; left: 0; top: 0; overflow: hidden; color: var(--highlight); }
+.star .half { position: absolute; top: 0; bottom: 0; width: 50%; border: 0; background: transparent; padding: 0; cursor: pointer; }
+.star .half.left { left: 0; }
+.star .half.right { right: 0; }
+@media (max-width: 560px) { .diary-row .mini-thumb { display: none; } }

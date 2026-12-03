@@ -48,7 +48,7 @@ export function shouldAutoLog(diary: readonly DiaryEntry[], videoId: string, day
   return !diary.some((e) => e.videoId === videoId && e.watchedOn === day);
 }
 
-export type DiaryPatch = Partial<Pick<DiaryEntry, "watchedOn" | "rating" | "liked" | "note" | "rewatch">> & {
+export type DiaryPatch = Partial<Pick<DiaryEntry, "watchedOn" | "liked" | "rewatch">> & {
   rating?: Rating | null;
   note?: string | null;
 };

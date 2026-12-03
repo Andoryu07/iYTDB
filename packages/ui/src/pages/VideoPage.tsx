@@ -1,6 +1,7 @@
-import { formatDuration, formatTimestamp, progressFraction, ratingStars, sortDiary } from "@iytdb/core";
-import { useMemo } from "react";
+import { formatDuration, formatTimestamp, progressFraction, ratingStars, sortDiary, type DiaryEntry } from "@iytdb/core";
+import { useMemo, useState } from "react";
 import { Avatar, ChannelLink, Empty, StatTile, Thumbnail, WatchOnYouTube } from "../components/common";
+import { DiaryEditor } from "../components/DiaryEditor";
 import { useSnapshot } from "../data";
 import { formatDateTime, formatDay, plural } from "../format";
 import { Link, navigate } from "../router";
@@ -11,6 +12,7 @@ export function VideoPage({ videoId }: { videoId: string }) {
   const p = progress.get(videoId);
   const sessions = useMemo(() => data.sessions.filter((s) => s.videoId === videoId).sort((a, b) => b.startedAt - a.startedAt), [data, videoId]);
   const diary = useMemo(() => sortDiary(data.diary.filter((e) => e.videoId === videoId)), [data, videoId]);
+  const [editing, setEditing] = useState<DiaryEntry | "new" | null>(null);
 
   if (!video && sessions.length === 0) {
     return (
@@ -70,6 +72,9 @@ export function VideoPage({ videoId }: { videoId: string }) {
                 Forget resume point
               </button>
             )}
+            <button type="button" className="btn" onClick={() => setEditing("new")}>
+              + Log in diary
+            </button>
             <button type="button" className="btn ghost danger" onClick={() => void removeVideo()}>
               Remove from history
             </button>
@@ -97,6 +102,9 @@ export function VideoPage({ videoId }: { videoId: string }) {
                   {e.rating && <span className="stars">{ratingStars(e.rating)}</span>}
                   {e.rewatch && <span className="muted small">rewatch</span>}
                   {e.note && <span className="muted ellipsis">“{e.note}”</span>}
+                  <button type="button" className="btn ghost small" style={{ marginLeft: "auto" }} onClick={() => setEditing(e)}>
+                    Edit
+                  </button>
                 </li>
               ))}
             </ul>
@@ -124,6 +132,8 @@ export function VideoPage({ videoId }: { videoId: string }) {
           </ul>
         </div>
       </section>
+
+      {editing && <DiaryEditor videoId={videoId} {...(editing === "new" ? {} : { entry: editing })} onClose={() => setEditing(null)} />}
     </>
   );
 }

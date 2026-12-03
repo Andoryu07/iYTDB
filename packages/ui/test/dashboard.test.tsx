@@ -99,3 +99,32 @@ describe("history and video pages", () => {
     expect(await store.get("progress", unfinished.videoId)).toBeUndefined();
   });
 });
+
+describe("diary", () => {
+  it("lists entries by month and edits an entry", async () => {
+    const { container, store } = await mount(true);
+    await goTo("/diary");
+    const rows = container.querySelectorAll(".diary-row");
+    expect(rows.length).toBe((await store.getAll("diary")).length);
+
+    const { act } = await import("react");
+    const edit = rows[0]!.querySelector("button")!;
+    await act(async () => edit.click());
+    const dialog = container.querySelector("dialog")!;
+    const fiveStars = dialog.querySelector<HTMLButtonElement>('button[aria-label="5 stars"]')!;
+    const note = dialog.querySelector("textarea")!;
+    await act(async () => {
+      fiveStars.click();
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+      setter.call(note, "Loved it");
+      note.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      dialog.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    const edited = (await store.getAll("diary")).find((e) => e.note === "Loved it");
+    expect(edited).toMatchObject({ rating: 5, auto: false });
+    expect(container.querySelector("dialog")).toBeNull();
+  });
+});

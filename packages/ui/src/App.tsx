@@ -5,6 +5,7 @@ import { Empty } from "./components/common";
 import { DataProvider, useData } from "./data";
 import { Creator } from "./pages/Creator";
 import { Creators } from "./pages/Creators";
+import { Diary } from "./pages/Diary";
 import { History } from "./pages/History";
 import { Overview } from "./pages/Overview";
 import { VideoPage } from "./pages/VideoPage";
@@ -32,6 +33,7 @@ export const routes: Route[] = [
   { path: "/creators", render: () => <Creators /> },
   { path: "/creators/:id", render: ({ id }) => <Creator channelId={id!} /> },
   { path: "/history", render: () => <History /> },
+  { path: "/diary", render: () => <Diary /> },
   { path: "/videos/:id", render: ({ id }) => <VideoPage videoId={id!} /> },
 ];
 
