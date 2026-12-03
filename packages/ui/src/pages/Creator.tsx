@@ -1,4 +1,4 @@
-import { channelStats, formatDuration, toDayKey, videoStats } from "@iytdb/core";
+import { channelStats, dayKeyToDate, formatDuration, toDayKey, videoStats, type VideoStat } from "@iytdb/core";
 import { useMemo } from "react";
 import { DailyChart } from "../components/charts";
 import { Avatar, ChannelOnYouTube, Empty, StatTile, VideoCard } from "../components/common";
@@ -10,8 +10,22 @@ export function Creator({ channelId }: { channelId: string }) {
   const { data, channels, videos, progress } = useSnapshot();
   const channel = channels.get(channelId);
   const sessions = useMemo(() => data.sessions.filter((s) => s.channelId === channelId), [data, channelId]);
-  const stat = useMemo(() => channelStats({ ...data, sessions })[0], [data, sessions]);
-  const perVideo = useMemo(() => videoStats(sessions), [sessions]);
+  const allStats = useMemo(() => channelStats(data), [data]);
+  const stat = allStats.find((s) => s.channelId === channelId);
+  const perVideo = useMemo(() => {
+    const tracked = videoStats(sessions);
+    const seen = new Set(tracked.map((v) => v.videoId));
+    // Videos only logged in the diary (no tracked watch time).
+    const logged: VideoStat[] = [];
+    for (const e of data.diary) {
+      if (seen.has(e.videoId) || videos.get(e.videoId)?.channelId !== channelId) continue;
+      seen.add(e.videoId);
+      const day = dayKeyToDate(e.watchedOn).getTime();
+      logged.push({ videoId: e.videoId, channelId, watchedSec: 0, sessionCount: 0, firstWatchedAt: day, lastWatchedAt: day });
+    }
+    return [...tracked, ...logged.sort((a, b) => b.lastWatchedAt - a.lastWatchedAt)];
+  }, [sessions, data, videos, channelId]);
+  const loggedVideos = useMemo(() => new Set(data.diary.map((e) => e.videoId)), [data]);
 
   if (!stat) {
     return (
@@ -24,8 +38,8 @@ export function Creator({ channelId }: { channelId: string }) {
       </div>
     );
   }
-  const rank = channelStats(data).findIndex((s) => s.channelId === channelId) + 1;
-  const first = Math.min(...sessions.map((s) => s.startedAt));
+  const rank = allStats.findIndex((s) => s.channelId === channelId) + 1;
+  const first = Math.min(...perVideo.map((v) => v.firstWatchedAt));
 
   return (
     <>
@@ -44,7 +58,7 @@ export function Creator({ channelId }: { channelId: string }) {
 
       <div className="grid tiles">
         <StatTile label="Watch time" value={formatDuration(stat.watchedSec)} />
-        <StatTile label="Videos watched" value={stat.videoCount} hint={`${stat.finishedCount} finished`} />
+        <StatTile label="Videos watched" value={stat.videoCount} hint={`${stat.finishedCount} in your diary`} />
         <StatTile label="Sessions" value={stat.sessionCount} />
         <StatTile label="First watched" value={<span style={{ fontSize: 18 }}>{formatDay(toDayKey(first))}</span>} hint={relativeTime(first)} />
       </div>
@@ -66,7 +80,11 @@ export function Creator({ channelId }: { channelId: string }) {
               <VideoCard
                 key={v.videoId}
                 videoId={v.videoId}
-                meta={`${formatDuration(v.watchedSec)} · ${plural(v.sessionCount, "session")}`}
+                meta={
+                  v.sessionCount > 0
+                    ? `${formatDuration(v.watchedSec)} · ${plural(v.sessionCount, "session")}${loggedVideos.has(v.videoId) ? " · logged" : ""}`
+                    : "Logged in diary"
+                }
                 {...(video ? { video } : {})}
                 {...(p ? { progress: p } : {})}
               />

@@ -13,7 +13,7 @@ export function Overview() {
   const resume = useMemo(() => continueWatching(data.progress, data.settings.minResumeSec, 4), [data]);
   const recent = useMemo(() => sortDiary(data.diary).slice(0, 5), [data]);
 
-  if (data.sessions.length === 0) {
+  if (data.sessions.length === 0 && data.diary.length === 0) {
     return (
       <>
         <div className="page-header">
@@ -50,7 +50,7 @@ export function Overview() {
         <StatTile label="This week" value={formatDuration(s.weekSec)} />
         <StatTile label="This month" value={formatDuration(s.monthSec)} />
         <StatTile label="All time" value={formatDuration(s.allTimeSec)} hint={`≈ ${formatDuration(s.dailyAverageSec)} a day`} />
-        <StatTile label="Videos" value={s.videoCount.toLocaleString()} hint={`${s.finishedCount.toLocaleString()} finished`} />
+        <StatTile label="Videos" value={s.videoCount.toLocaleString()} hint={`${s.finishedCount.toLocaleString()} in your diary`} />
         <StatTile label="Streak" value={plural(s.streaks.current, "day")} hint={`Longest: ${plural(s.streaks.longest, "day")}`} />
       </div>
 

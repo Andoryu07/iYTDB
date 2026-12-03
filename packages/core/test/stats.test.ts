@@ -110,3 +110,35 @@ describe("summary", () => {
     expect(summary({ sessions: [], diary: [] }, Date.now()).allTimeSec).toBe(0);
   });
 });
+
+describe("diary-only videos", () => {
+  const logged: DiaryEntry[] = [
+    ...diary,
+    { id: "d2", videoId: "b2", watchedOn: "2024-05-04", loggedAt: 0, rewatch: false, auto: false },
+    { id: "d3", videoId: "c1", watchedOn: "2024-04-01", loggedAt: 0, rewatch: false, auto: false },
+  ];
+  const moreVideos: Video[] = [
+    ...videos,
+    { id: "b2", title: "b2", channelId: "B", durationSec: 60, kind: "video", firstSeenAt: 0, updatedAt: 0 },
+    { id: "c1", title: "c1", channelId: "C", durationSec: 60, kind: "video", firstSeenAt: 0, updatedAt: 0 },
+  ];
+  const moreChannels: Channel[] = [...channels, { id: "C", name: "Gamma", firstSeenAt: 0, updatedAt: 0 }];
+
+  it("counts logged videos per creator, including creators without watch time", () => {
+    const stats = channelStats({ channels: moreChannels, sessions, diary: logged, videos: moreVideos });
+    expect(stats.find((s) => s.channelId === "B")).toMatchObject({ videoCount: 2, finishedCount: 1, watchedSec: 1000 });
+    expect(stats.find((s) => s.channelId === "C")).toMatchObject({ name: "Gamma", videoCount: 1, finishedCount: 1, watchedSec: 0, sessionCount: 0 });
+  });
+
+  it("applies the range to diary days", () => {
+    const stats = channelStats({ channels: moreChannels, sessions, diary: logged, videos: moreVideos }, { from: at(2024, 5, 1, 9) });
+    expect(stats.find((s) => s.channelId === "C")).toBeUndefined();
+    expect(stats.find((s) => s.channelId === "A")!.finishedCount).toBe(1);
+  });
+
+  it("includes logged videos in the summary", () => {
+    const s = summary({ sessions, diary: logged, videos: moreVideos }, at(2024, 5, 4));
+    expect(s.videoCount).toBe(5);
+    expect(s.channelCount).toBe(3);
+  });
+});

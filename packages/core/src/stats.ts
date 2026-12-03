@@ -1,4 +1,4 @@
-import { addDays, startOfDay, toDayKey } from "./time";
+import { addDays, dayKeyToDate, startOfDay, toDayKey } from "./time";
 import type { Channel, DiaryEntry, Snapshot, Video, WatchSession } from "./types";
 
 export interface TimeRange {
@@ -26,13 +26,18 @@ export interface ChannelStat {
   channelId: string;
   name: string;
   watchedSec: number;
-  /** Distinct videos from this channel with any watch time. */
+  /**
+   * Distinct videos from this channel you have watched: tracked with any
+   * watch time, or logged in the diary (e.g. added by hand or in bulk).
+   */
   videoCount: number;
-  /** Distinct videos from this channel that were finished (have a diary entry). */
+  /** Distinct videos from this channel that are in the diary. */
   finishedCount: number;
   sessionCount: number;
   lastWatchedAt: number;
 }
+
+type ChannelAcc = ChannelStat & { videos: Set<string>; logged: Set<string> };
 
 /** Time and video counts per creator, most watched first. */
 export function channelStats(
@@ -41,45 +46,52 @@ export function channelStats(
 ): ChannelStat[] {
   const names = new Map(data.channels.map((c) => [c.id, c.name]));
   const videoChannel = new Map((data.videos ?? []).map((v) => [v.id, v.channelId]));
-  const byChannel = new Map<string, ChannelStat & { videos: Set<string> }>();
+  const byChannel = new Map<string, ChannelAcc>();
 
-  for (const s of data.sessions) {
-    if (!inRange(s.startedAt, range)) continue;
-    let stat = byChannel.get(s.channelId);
+  const acc = (channelId: string): ChannelAcc => {
+    let stat = byChannel.get(channelId);
     if (!stat) {
       stat = {
-        channelId: s.channelId,
-        name: names.get(s.channelId) ?? s.channelId,
+        channelId,
+        name: names.get(channelId) ?? channelId,
         watchedSec: 0,
         videoCount: 0,
         finishedCount: 0,
         sessionCount: 0,
         lastWatchedAt: 0,
         videos: new Set(),
+        logged: new Set(),
       };
-      byChannel.set(s.channelId, stat);
+      byChannel.set(channelId, stat);
     }
+    return stat;
+  };
+
+  for (const s of data.sessions) {
+    if (!inRange(s.startedAt, range)) continue;
+    const stat = acc(s.channelId);
     stat.watchedSec += s.watchedSec;
     stat.sessionCount += 1;
     stat.videos.add(s.videoId);
     stat.lastWatchedAt = Math.max(stat.lastWatchedAt, s.endedAt);
   }
 
-  const finished = new Map<string, Set<string>>();
   for (const e of data.diary ?? []) {
-    const ch = videoChannel.get(e.videoId);
-    if (!ch) continue;
-    if (!finished.has(ch)) finished.set(ch, new Set());
-    finished.get(ch)!.add(e.videoId);
+    const channelId = videoChannel.get(e.videoId);
+    if (!channelId) continue;
+    const day = dayKeyToDate(e.watchedOn).getTime();
+    // A diary day counts if it overlaps the range.
+    const from = range.from === undefined ? undefined : startOfDay(range.from);
+    if ((from !== undefined && day < from) || (range.to !== undefined && day >= range.to)) continue;
+    const stat = acc(channelId);
+    stat.videos.add(e.videoId);
+    stat.logged.add(e.videoId);
+    stat.lastWatchedAt = Math.max(stat.lastWatchedAt, day);
   }
 
   return [...byChannel.values()]
-    .map(({ videos, ...stat }) => ({
-      ...stat,
-      videoCount: videos.size,
-      finishedCount: finished.get(stat.channelId)?.size ?? 0,
-    }))
-    .sort((a, b) => b.watchedSec - a.watchedSec || b.lastWatchedAt - a.lastWatchedAt);
+    .map(({ videos, logged, ...stat }) => ({ ...stat, videoCount: videos.size, finishedCount: logged.size }))
+    .sort((a, b) => b.watchedSec - a.watchedSec || b.videoCount - a.videoCount || b.lastWatchedAt - a.lastWatchedAt);
 }
 
 export interface VideoStat {
@@ -195,7 +207,7 @@ export interface Summary {
 }
 
 /** Headline numbers for the dashboard. Weeks start on Monday. */
-export function summary(data: Pick<Snapshot, "sessions" | "diary">, now: number): Summary {
+export function summary(data: Pick<Snapshot, "sessions" | "diary"> & { videos?: Video[] }, now: number): Summary {
   const today = startOfDay(now);
   const weekday = (new Date(today).getDay() + 6) % 7;
   const weekStart = new Date(today);
@@ -209,6 +221,13 @@ export function summary(data: Pick<Snapshot, "sessions" | "diary">, now: number)
     videos.add(s.videoId);
     channels.add(s.channelId);
     first = Math.min(first, s.startedAt);
+  }
+  // Videos logged in the diary without tracked watch time still count as watched.
+  const videoChannel = new Map((data.videos ?? []).map((v) => [v.id, v.channelId]));
+  for (const e of data.diary) {
+    videos.add(e.videoId);
+    const channelId = videoChannel.get(e.videoId);
+    if (channelId) channels.add(channelId);
   }
   const allTimeSec = totalWatchedSec(data.sessions);
   const days = first === Infinity ? 1 : Math.max(1, Math.round((today - startOfDay(first)) / 86_400_000) + 1);

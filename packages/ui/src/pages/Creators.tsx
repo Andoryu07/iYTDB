@@ -85,7 +85,7 @@ export function Creators() {
                         {s.name}
                       </span>
                       <span className="muted small">
-                        {plural(s.videoCount, "video")} · {s.finishedCount} finished · {relativeTime(s.lastWatchedAt)}
+                        {plural(s.videoCount, "video")} watched · {s.finishedCount} in diary · {relativeTime(s.lastWatchedAt)}
                       </span>
                       <div className="share" aria-hidden>
                         <span style={{ width: `${(s.watchedSec / total) * 100}%` }} />
