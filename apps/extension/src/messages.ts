@@ -1,9 +1,10 @@
-import type { HeartbeatResult, ResumeDecision, Settings, VideoInfo, WatchSession } from "@iytdb/core";
+import type { ExportFile, HeartbeatResult, ResumeDecision, Settings, VideoInfo, WatchSession } from "@iytdb/core";
 
 /** Messages sent from the YouTube content script to the background. */
 export type ContentMessage =
   | { type: "video:open"; info: VideoInfo; requestedStartSec?: number }
-  | { type: "video:heartbeat"; info: VideoInfo; session: WatchSession | null; positionSec: number };
+  | { type: "video:heartbeat"; info: VideoInfo; session: WatchSession | null; positionSec: number }
+  | { type: "app:sync"; data: ExportFile };
 
 export interface OpenVideoResponse {
   decision: ResumeDecision;
@@ -13,6 +14,7 @@ export interface OpenVideoResponse {
 export interface ResponseMap {
   "video:open": OpenVideoResponse;
   "video:heartbeat": HeartbeatResult | null;
+  "app:sync": ExportFile;
 }
 
 export type ResponseFor<M extends ContentMessage> = ResponseMap[M["type"]];

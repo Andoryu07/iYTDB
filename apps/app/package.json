@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "npm --prefix ../extension run build:chrome -- --dev-app && npm run build && node test/e2e/run-with-preview.mjs test/e2e/sync.e2e.mjs"
   },
   "dependencies": {
     "@iytdb/core": "*",

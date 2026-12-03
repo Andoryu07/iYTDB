@@ -1,5 +1,6 @@
 // Bundles the extension for Chrome/Edge or Firefox (desktop & Android) with esbuild.
-//   node scripts/build.mjs --browser=chrome|firefox [--watch]
+//   node scripts/build.mjs --browser=chrome|firefox [--watch] [--dev-app]
+// --dev-app (implied by --watch) lets the extension sync with the app on localhost.
 import * as esbuild from "esbuild";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -29,13 +30,15 @@ async function writeManifest() {
     write: false,
   });
   const mod = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
-  writeFileSync(join(outdir, "manifest.json"), JSON.stringify(mod.buildManifest(browser, pkg.version), null, 2));
+  const manifest = mod.buildManifest(browser, pkg.version, { devApp: Boolean(args.watch || args["dev-app"]) });
+  writeFileSync(join(outdir, "manifest.json"), JSON.stringify(manifest, null, 2));
 }
 
 const entryPoints = {
   background: join(root, "src/background.ts"),
   bridge: join(root, "src/content/bridge.ts"),
   content: join(root, "src/content/content.ts"),
+  "app-bridge": join(root, "src/content/app-bridge.ts"),
   popup: join(root, "src/popup/popup.tsx"),
   dashboard: join(root, "src/dashboard/dashboard.tsx"),
 };

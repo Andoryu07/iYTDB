@@ -4,12 +4,23 @@ import { Dashboard } from "@iytdb/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { InstallCard } from "./InstallCard";
+import { AutoSync, SyncCard } from "./SyncCard";
 
 const store = new IndexedDBStore("iytdb");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Dashboard store={store} logoSrc="icons/icon-48.png" settingsExtra={<InstallCard />} />
+    <Dashboard
+      store={store}
+      logoSrc="icons/icon-48.png"
+      services={<AutoSync />}
+      settingsExtra={
+        <>
+          <SyncCard />
+          <InstallCard />
+        </>
+      }
+    />
   </StrictMode>,
 );
 

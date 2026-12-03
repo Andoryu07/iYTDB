@@ -21,6 +21,8 @@ export interface DashboardProps {
   logoSrc?: string;
   /** Extra content for the settings page (e.g. app specific options). */
   settingsExtra?: ReactNode;
+  /** Invisible components that need data access, rendered once (e.g. background sync). */
+  services?: ReactNode;
 }
 
 const NAV = [
@@ -70,10 +72,11 @@ function Content({ settingsExtra }: { settingsExtra?: ReactNode }) {
   return <Router routes={routes} fallback={<Empty title="Page not found" />} />;
 }
 
-export function Dashboard({ store, logoSrc, settingsExtra }: DashboardProps) {
+export function Dashboard({ store, logoSrc, settingsExtra, services }: DashboardProps) {
   useEffect(() => applyTheme(), []);
   return (
     <DataProvider store={store}>
+      {services}
       <div className="iytdb">
         <div className="shell">
           <Nav logoSrc={logoSrc} />
