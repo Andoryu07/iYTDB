@@ -2,20 +2,8 @@ import { createDiaryEntry, shouldAutoLog } from "./diary";
 import { makeProgress, resumeDecision, type ResumeDecision } from "./progress";
 import type { Store } from "./storage/store";
 import { toDayKey } from "./time";
-import type { Channel, DiaryEntry, Progress, Video, VideoKind, WatchSession } from "./types";
-
-/** What the player page knows about the video being watched. */
-export interface VideoInfo {
-  videoId: string;
-  title: string;
-  durationSec: number;
-  kind: VideoKind;
-  channelId: string;
-  channelName: string;
-  channelHandle?: string;
-  channelAvatarUrl?: string;
-  thumbnailUrl?: string;
-}
+import { MetadataWriter, type VideoInfo } from "./metadata";
+import type { DiaryEntry, Progress, WatchSession } from "./types";
 
 export interface HeartbeatResult {
   progress: Progress;
@@ -28,10 +16,14 @@ export interface HeartbeatResult {
  * saves sessions and resume points, and logs finished videos in the diary.
  */
 export class Recorder {
+  private readonly metadata: MetadataWriter;
+
   constructor(
     private readonly store: Store,
     private readonly now: () => number = Date.now,
-  ) {}
+  ) {
+    this.metadata = new MetadataWriter(store);
+  }
 
   /** Called when a video page is opened. Returns whether to offer resuming. */
   async openVideo(info: VideoInfo, requestedStartSec?: number): Promise<ResumeDecision> {
@@ -48,7 +40,10 @@ export class Recorder {
     if (info.kind === "short" && !settings.trackShorts) return null;
 
     const at = this.now();
-    if (session && session.watchedSec > 0) await this.store.put("sessions", session);
+    if (session && session.watchedSec > 0) {
+      const channelId = await this.metadata.resolveChannelId({ channelId: session.channelId });
+      await this.store.put("sessions", channelId === session.channelId ? session : { ...session, channelId });
+    }
 
     const progress = makeProgress(info.videoId, positionSec, info.durationSec, at);
     const previous = await this.store.get("progress", info.videoId);
@@ -69,35 +64,8 @@ export class Recorder {
     return result;
   }
 
-  private async saveMetadata(info: VideoInfo): Promise<void> {
-    const at = this.now();
-    const [oldChannel, oldVideo] = await Promise.all([
-      this.store.get("channels", info.channelId),
-      this.store.get("videos", info.videoId),
-    ]);
-
-    const channel: Channel = {
-      ...oldChannel,
-      id: info.channelId,
-      name: info.channelName || oldChannel?.name || info.channelId,
-      firstSeenAt: oldChannel?.firstSeenAt ?? at,
-      updatedAt: at,
-    };
-    if (info.channelHandle) channel.handle = info.channelHandle;
-    if (info.channelAvatarUrl) channel.avatarUrl = info.channelAvatarUrl;
-
-    const video: Video = {
-      ...oldVideo,
-      id: info.videoId,
-      title: info.title || oldVideo?.title || info.videoId,
-      channelId: info.channelId,
-      durationSec: info.durationSec > 0 ? Math.round(info.durationSec) : (oldVideo?.durationSec ?? 0),
-      kind: info.kind,
-      firstSeenAt: oldVideo?.firstSeenAt ?? at,
-      updatedAt: at,
-    };
-    if (info.thumbnailUrl) video.thumbnailUrl = info.thumbnailUrl;
-
-    await Promise.all([this.store.put("channels", channel), this.store.put("videos", video)]);
+  /** Stores channel and video metadata (e.g. when an avatar shows up later). */
+  async saveMetadata(info: VideoInfo): Promise<void> {
+    await this.metadata.save(info, this.now());
   }
 }

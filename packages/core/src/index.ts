@@ -11,3 +11,5 @@ export * from "./recorder";
 export * from "./transfer";
 export * from "./demo";
 export * from "./sync";
+export * from "./metadata";
+export * from "./logging";

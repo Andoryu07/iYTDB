@@ -1,0 +1,101 @@
+import type { Store } from "./storage/store";
+import type { Channel, Video, VideoKind } from "./types";
+
+/** What is known about a video and its channel, from the player page or a playlist. */
+export interface VideoInfo {
+  videoId: string;
+  title: string;
+  durationSec: number;
+  kind: VideoKind;
+  /** YouTube channel id (UC…) when known, otherwise the channel's @handle. */
+  channelId: string;
+  channelName: string;
+  channelHandle?: string;
+  channelAvatarUrl?: string;
+  thumbnailUrl?: string;
+}
+
+const isHandle = (id: string) => id.startsWith("@");
+
+/**
+ * Re-points everything stored under a creator's @handle to their channel id,
+ * for creators first seen without an id (e.g. scraped from a playlist page).
+ */
+async function absorbHandleAlias(store: Store, handle: string, channelId: string): Promise<Channel | undefined> {
+  const alias = await store.get("channels", handle);
+  if (!alias) return undefined;
+  const [videos, sessions] = await Promise.all([store.getAll("videos"), store.getAll("sessions")]);
+  await Promise.all([
+    store.putMany(
+      "videos",
+      videos.filter((v) => v.channelId === handle).map((v) => ({ ...v, channelId })),
+    ),
+    store.putMany(
+      "sessions",
+      sessions.filter((s) => s.channelId === handle).map((s) => ({ ...s, channelId })),
+    ),
+  ]);
+  await store.delete("channels", handle);
+  return alias;
+}
+
+/**
+ * Saves channel and video metadata, keeping first-seen times and filling
+ * gaps from what was stored before. Handles the same creator being known by
+ * @handle and by channel id.
+ */
+export class MetadataWriter {
+  private handles: Map<string, string> | null = null;
+
+  constructor(private readonly store: Store) {}
+
+  /** Maps an @handle to the creator's channel id when we already know it. */
+  async resolveChannelId(info: Pick<VideoInfo, "channelId" | "channelHandle">): Promise<string> {
+    if (!isHandle(info.channelId)) return info.channelId;
+    if (!this.handles) {
+      const channels = await this.store.getAll("channels");
+      this.handles = new Map(channels.filter((c) => c.handle && !isHandle(c.id)).map((c) => [c.handle!.toLowerCase(), c.id]));
+    }
+    return this.handles.get(info.channelId.toLowerCase()) ?? info.channelId;
+  }
+
+  async save(info: VideoInfo, at: number): Promise<{ channel: Channel; video: Video }> {
+    const channelId = await this.resolveChannelId(info);
+    const handle = info.channelHandle ?? (isHandle(info.channelId) ? info.channelId : undefined);
+
+    let alias: Channel | undefined;
+    if (handle && !isHandle(channelId)) {
+      alias = await absorbHandleAlias(this.store, handle, channelId);
+      this.handles?.set(handle.toLowerCase(), channelId);
+    }
+
+    const [storedChannel, oldVideo] = await Promise.all([this.store.get("channels", channelId), this.store.get("videos", info.videoId)]);
+    const oldChannel = storedChannel ?? alias;
+
+    const channel: Channel = {
+      ...alias,
+      ...storedChannel,
+      id: channelId,
+      name: info.channelName || oldChannel?.name || channelId,
+      firstSeenAt: Math.min(storedChannel?.firstSeenAt ?? at, alias?.firstSeenAt ?? at),
+      updatedAt: at,
+    };
+    if (handle) channel.handle = handle;
+    if (info.channelAvatarUrl) channel.avatarUrl = info.channelAvatarUrl;
+
+    const video: Video = {
+      ...oldVideo,
+      id: info.videoId,
+      title: info.title || oldVideo?.title || info.videoId,
+      channelId,
+      durationSec: info.durationSec > 0 ? Math.round(info.durationSec) : (oldVideo?.durationSec ?? 0),
+      kind: info.kind,
+      firstSeenAt: oldVideo?.firstSeenAt ?? at,
+      updatedAt: at,
+    };
+    if (info.thumbnailUrl) video.thumbnailUrl = info.thumbnailUrl;
+
+    await Promise.all([this.store.put("channels", channel), this.store.put("videos", video)]);
+    return { channel, video };
+  }
+}
