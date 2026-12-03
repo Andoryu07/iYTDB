@@ -49,7 +49,7 @@ export class PlaylistButton {
     this.button.textContent = "Collecting videos…";
     const id = createId();
 
-    type Collected = { title: string; items: VideoCandidate[] };
+    type Collected = { title: string; items: VideoCandidate[]; diagnostics?: unknown };
     const result = await new Promise<Collected | null>((resolve) => {
       const timeout = setTimeout(() => finish(null), 10 * 60_000);
       const finish = (value: Collected | null) => {
@@ -60,7 +60,7 @@ export class PlaylistButton {
       const onMessage = (event: MessageEvent) => {
         if (event.source !== window || !isPlaylistMessage(event.data) || event.data.id !== id) return;
         if (event.data.type === "playlist-progress") this.button.textContent = `Collecting videos… ${event.data.count}`;
-        else finish({ title: event.data.title, items: event.data.items });
+        else finish({ title: event.data.title, items: event.data.items, diagnostics: event.data.diagnostics });
       };
       window.addEventListener("message", onMessage);
       const request: PlaylistRequest = { source: CONTENT_SOURCE, type: "collect-playlist", id };
@@ -69,8 +69,10 @@ export class PlaylistButton {
 
     this.busy = false;
     if (!result || result.items.length === 0) {
-      this.button.textContent = "No videos found here";
-      setTimeout(() => this.reset(), 3000);
+      // Helps diagnose YouTube layout changes: open DevTools → Console on this page.
+      console.warn("[iYTDB] no videos found on this playlist page", result?.diagnostics ?? "the page script did not answer");
+      this.button.textContent = result ? "No videos found — details in the console" : "The page didn't answer — reload and try again";
+      setTimeout(() => this.reset(), 5000);
       return;
     }
     this.button.textContent = `Opening review of ${result.items.length} videos…`;

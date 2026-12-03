@@ -94,3 +94,42 @@ export function fakePlaylistPage({ title = "Liked videos", total = 130, batch = 
 </script>
 </body></html>`;
 }
+
+// Newer layout: lockup view models, and no loader element — more items appear
+// when scrolling near the bottom.
+export function fakeLockupPlaylistPage({ title = "Saved", total = 75, batch = 30 }) {
+  return `<!doctype html><html><head><title>${title} - YouTube</title></head><body>
+<ytd-browse page-subtype="playlist">
+  <yt-page-header-view-model><h1>${title}</h1></yt-page-header-view-model>
+  <div id="primary"><div id="contents"></div></div>
+</ytd-browse>
+<script>
+  const total = ${total}, batch = ${batch};
+  const contents = document.getElementById("contents");
+  let loaded = 0, loading = false;
+  function addBatch() {
+    for (let i = 0; i < batch && loaded < total; i++, loaded++) {
+      const id = ("lk" + String(loaded).padStart(9, "0")).slice(0, 11);
+      const el = document.createElement("yt-lockup-view-model");
+      el.style.display = "block";
+      el.style.height = "80px";
+      el.data = {
+        contentId: id,
+        contentImage: { thumbnailViewModel: { image: { sources: [{ url: "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg", width: 480 }] }, overlays: [{ thumbnailOverlayBadgeViewModel: { thumbnailBadges: [{ thumbnailBadgeViewModel: { text: "4:0" + (loaded % 10) } }] } }] } },
+        metadata: { lockupMetadataViewModel: { title: { content: "Lockup video " + loaded }, metadata: { contentMetadataViewModel: { metadataRows: [{ metadataParts: [{ text: { content: "Lockup Creator", commandRuns: [{ onTap: { innertubeCommand: { browseEndpoint: { browseId: "UClockupcreatorxxxxxxx", canonicalBaseUrl: "/@lockupcreator" } } } }] } }] }] } } } },
+      };
+      contents.append(el);
+    }
+    loading = false;
+  }
+  addBatch();
+  window.addEventListener("scroll", () => {
+    if (loading || loaded >= total) return;
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 50) {
+      loading = true;
+      setTimeout(addBatch, 300);
+    }
+  });
+</script>
+</body></html>`;
+}

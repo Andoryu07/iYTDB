@@ -22,7 +22,7 @@ export type ContentRequest = { source: typeof CONTENT_SOURCE; type: "get-player-
 
 export type PlaylistBridgeMessage =
   | { source: typeof BRIDGE_SOURCE; type: "playlist-progress"; id: string; count: number }
-  | { source: typeof BRIDGE_SOURCE; type: "playlist-items"; id: string; title: string; items: VideoCandidate[] };
+  | { source: typeof BRIDGE_SOURCE; type: "playlist-items"; id: string; title: string; items: VideoCandidate[]; diagnostics?: unknown };
 export type PlaylistRequest = { source: typeof CONTENT_SOURCE; type: "collect-playlist"; id: string };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;

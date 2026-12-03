@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
-import { fakePlaylistPage, fakeWatchPage } from "./fake-youtube.mjs";
+import { fakeLockupPlaylistPage, fakePlaylistPage, fakeWatchPage } from "./fake-youtube.mjs";
 
 // Resolved with require so a globally installed Playwright works too.
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -26,7 +26,8 @@ const context = await chromium.launchPersistentContext(userDataDir, {
 await context.route("https://www.youtube.com/**", (route) => {
   const url = new URL(route.request().url());
   if (url.pathname === "/playlist") {
-    return route.fulfill({ contentType: "text/html", body: fakePlaylistPage({}) });
+    const body = url.searchParams.get("list") === "LL" ? fakePlaylistPage({}) : fakeLockupPlaylistPage({});
+    return route.fulfill({ contentType: "text/html", body });
   }
   if (url.pathname === "/watch") {
     return route.fulfill({ contentType: "text/html", body: fakeWatchPage({ videoId: url.searchParams.get("v") }) });
@@ -173,6 +174,18 @@ assert.equal(classic.liked, true, "liked videos default to liked");
 assert.ok(afterBulk.channels.some((c) => c.id === "UCcreator0xxxxxxxxxxx" && c.handle === "@creator0"));
 assert.ok(!afterBulk.videos.some((v) => v.id === "deletedvid1"), "deleted videos skipped");
 console.log("Bulk-added liked videos");
+
+// The newer list layout (lockup view models, no loader element) works too.
+await page.goto("https://www.youtube.com/playlist?list=PLnewer");
+const lockupButton = page.locator("[data-iytdb=playlist-button]").getByRole("button");
+await lockupButton.waitFor();
+const lockupReviewPromise = context.waitForEvent("page");
+await lockupButton.click();
+const lockupReview = await lockupReviewPromise;
+await lockupReview.getByText("75 videos from").waitFor({ timeout: 60_000 });
+await lockupReview.getByText("Lockup video 0", { exact: true }).waitFor();
+await lockupReview.getByText("Lockup Creator · 4:00").first().waitFor();
+console.log("Collected a playlist in the newer layout");
 
 await context.close();
 console.log(`OK (extension ${extensionId})`);
