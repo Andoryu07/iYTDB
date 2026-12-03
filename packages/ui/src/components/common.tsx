@@ -1,5 +1,6 @@
 import { channelUrl, formatTimestamp, progressFraction, thumbnailUrl, videoUrl, type Channel, type Progress, type Video } from "@iytdb/core";
 import { useState, type ReactNode } from "react";
+import { useData } from "../data";
 import { colourFor } from "../format";
 import { Link } from "../router";
 
@@ -23,7 +24,8 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 }
 
 export function Thumbnail({ video, videoId, progress, showDuration = true }: { video?: Video; videoId: string; progress?: Progress; showDuration?: boolean }) {
-  const [failed, setFailed] = useState(false);
+  // Demo videos don't exist on YouTube, which would serve a grey placeholder image.
+  const [failed, setFailed] = useState(videoId.startsWith("demo"));
   const src = video?.thumbnailUrl ?? thumbnailUrl(videoId);
   const fraction = progress ? progressFraction(progress) : 0;
   return (
@@ -91,7 +93,9 @@ export function ChannelOnYouTube({ channelId, children }: { channelId: string; c
 }
 
 /** A thumbnail card used in grids (continue watching, creator videos). */
-export function VideoCard({ videoId, video, channel, progress, meta }: { videoId: string; video?: Video; channel?: Channel; progress?: Progress; meta?: ReactNode }) {
+export function VideoCard({ videoId, video, channel: channelProp, progress, meta }: { videoId: string; video?: Video; channel?: Channel; progress?: Progress; meta?: ReactNode }) {
+  const { channels } = useData();
+  const channel = channelProp ?? (video ? channels.get(video.channelId) : undefined);
   return (
     <div className="stack" style={{ gap: 8 }}>
       <VideoLink videoId={videoId}>

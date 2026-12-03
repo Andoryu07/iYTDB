@@ -30,7 +30,8 @@ export function plural(n: number, one: string, many = `${one}s`): string {
 
 /** Stable colour for placeholder avatars/thumbnails. */
 export function colourFor(seed: string): string {
-  let h = 0;
-  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return `hsl(${h % 360} 45% 45%)`;
+  // FNV-1a, then spread hues by the golden angle so similar ids get distinct colours.
+  let h = 0x811c9dc5;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  return `hsl(${Math.round((h % 1000) * 137.508) % 360} 45% 45%)`;
 }

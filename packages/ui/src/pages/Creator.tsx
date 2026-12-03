@@ -1,9 +1,9 @@
-import { channelStats, formatDuration, videoStats } from "@iytdb/core";
+import { channelStats, formatDuration, toDayKey, videoStats } from "@iytdb/core";
 import { useMemo } from "react";
 import { DailyChart } from "../components/charts";
 import { Avatar, ChannelOnYouTube, Empty, StatTile, VideoCard } from "../components/common";
 import { useSnapshot } from "../data";
-import { formatDateTime, plural } from "../format";
+import { formatDay, plural, relativeTime } from "../format";
 import { Link } from "../router";
 
 export function Creator({ channelId }: { channelId: string }) {
@@ -46,7 +46,7 @@ export function Creator({ channelId }: { channelId: string }) {
         <StatTile label="Watch time" value={formatDuration(stat.watchedSec)} />
         <StatTile label="Videos watched" value={stat.videoCount} hint={`${stat.finishedCount} finished`} />
         <StatTile label="Sessions" value={stat.sessionCount} />
-        <StatTile label="First watched" value={<span style={{ fontSize: 16 }}>{formatDateTime(first)}</span>} />
+        <StatTile label="First watched" value={<span style={{ fontSize: 18 }}>{formatDay(toDayKey(first))}</span>} hint={relativeTime(first)} />
       </div>
 
       <div className="section">

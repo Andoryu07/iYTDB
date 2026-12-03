@@ -10,6 +10,7 @@ import { Diary } from "./pages/Diary";
 import { History } from "./pages/History";
 import { Overview } from "./pages/Overview";
 import { Settings } from "./pages/Settings";
+import { Welcome } from "./pages/Welcome";
 import { VideoPage } from "./pages/VideoPage";
 import { Router, useHashPath, type Route } from "./router";
 import { applyTheme } from "./theme";
@@ -39,6 +40,7 @@ const baseRoutes: Route[] = [
   { path: "/history", render: () => <History /> },
   { path: "/diary", render: () => <Diary /> },
   { path: "/videos/:id", render: ({ id }) => <VideoPage videoId={id!} /> },
+  { path: "/welcome", render: () => <Welcome /> },
 ];
 
 function Nav({ logoSrc }: { logoSrc?: string | undefined }) {
