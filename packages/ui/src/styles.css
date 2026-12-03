@@ -171,3 +171,25 @@
 .share { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .share > span { display: block; height: 100%; border-radius: 3px; background: var(--series-1); }
 .stars { color: var(--highlight); letter-spacing: 1px; white-space: nowrap; }
+
+/* Charts */
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; overflow: visible; }
+.chart .bar { fill: var(--series-1); }
+.chart .bar.active { fill: var(--accent); }
+.chart .grid-line { stroke: var(--grid); stroke-width: 1; }
+.chart .axis-label { fill: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart rect:focus { outline: none; }
+.chart-tools { position: absolute; right: 0; top: -36px; }
+.chart .tooltip {
+  position: absolute; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; box-shadow: var(--shadow);
+}
+.chart-table { max-height: 260px; overflow: auto; }
+.chart-table table { width: 100%; border-collapse: collapse; }
+.chart-table th, .chart-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+.chart-table th { color: var(--text-2); font-weight: 600; font-size: 12px; }
+.btn.small { padding: 4px 8px; font-size: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.chart-card { padding: 14px 16px 10px; }
+.chart-card .section-head { margin-bottom: 18px; }

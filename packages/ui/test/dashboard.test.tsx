@@ -40,3 +40,25 @@ describe("Dashboard overview", () => {
     expect(container.textContent).toContain("Page not found");
   });
 });
+
+describe("charts", () => {
+  it("renders daily and hourly charts with a table view", async () => {
+    const { container } = await mount(true);
+    expect(container.textContent).toContain("Watch time per day");
+    expect(container.textContent).toContain("When you watch");
+    expect(container.querySelectorAll(".chart path.bar").length).toBeGreaterThan(10);
+    const toggle = [...container.querySelectorAll("button")].find((b) => b.textContent === "Show table")!;
+    const { act } = await import("react");
+    await act(async () => toggle.click());
+    expect(container.querySelector(".chart-table table")).not.toBeNull();
+  });
+});
+
+describe("durationTicks", () => {
+  it("uses round time steps", async () => {
+    const { durationTicks } = await import("../src/components/BarChart");
+    expect(durationTicks(2500)).toEqual([0, 900, 1800, 2700]);
+    expect(durationTicks(7000)).toEqual([0, 3600, 7200]);
+    expect(durationTicks(0)).toEqual([0, 60]);
+  });
+});

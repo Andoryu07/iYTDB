@@ -1,5 +1,6 @@
 import { channelStats, continueWatching, formatDuration, formatTimestamp, ratingStars, sortDiary, summary } from "@iytdb/core";
 import { useMemo } from "react";
+import { DailyChart, HourChart } from "../components/charts";
 import { Avatar, ChannelLink, Empty, StatTile, VideoCard, VideoLink } from "../components/common";
 import { useSnapshot } from "../data";
 import { formatDay, plural } from "../format";
@@ -51,6 +52,10 @@ export function Overview() {
         <StatTile label="All time" value={formatDuration(s.allTimeSec)} hint={`≈ ${formatDuration(s.dailyAverageSec)} a day`} />
         <StatTile label="Videos" value={s.videoCount.toLocaleString()} hint={`${s.finishedCount.toLocaleString()} finished`} />
         <StatTile label="Streak" value={plural(s.streaks.current, "day")} hint={`Longest: ${plural(s.streaks.longest, "day")}`} />
+      </div>
+
+      <div className="section">
+        <DailyChart sessions={data.sessions} />
       </div>
 
       {resume.length > 0 && (
@@ -137,6 +142,10 @@ export function Overview() {
             </ul>
           )}
         </section>
+      </div>
+
+      <div className="section">
+        <HourChart sessions={data.sessions} />
       </div>
     </>
   );
