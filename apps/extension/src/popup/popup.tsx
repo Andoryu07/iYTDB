@@ -15,6 +15,7 @@ import {
 import { applyTheme, plural } from "@iytdb/ui";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { NowWatching } from "./NowWatching";
 
 const store = new IndexedDBStore();
 
@@ -53,6 +54,8 @@ function Popup() {
           Open dashboard
         </button>
       </header>
+
+      <NowWatching data={data} openDashboard={openDashboard} />
 
       <div className="popup-tiles">
         <div>

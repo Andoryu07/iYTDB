@@ -95,6 +95,22 @@ if (process.env.SCREENSHOT_DIR) {
 }
 console.log("Logged from the watch page");
 
+// The popup shows the video in the active tab and can log it too.
+const popup = await context.newPage();
+await page.bringToFront();
+await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+await popup.getByText("Now watching").waitFor();
+await popup.getByText("You've watched").waitFor();
+await popup.getByText(/Logged today/).waitFor();
+await popup.getByRole("button", { name: "Edit log" }).click();
+await popup.getByRole("radio", { name: "5 stars", exact: true }).click();
+await popup.getByRole("button", { name: "Save" }).click();
+await popup.getByText(/Saved · Logged today · ★★★★★/).waitFor();
+if (process.env.SCREENSHOT_DIR) await popup.screenshot({ path: `${process.env.SCREENSHOT_DIR}/popup-now.png` });
+assert.equal((await readDb()).diary[0].rating, 5);
+await popup.close();
+console.log("Logged from the popup");
+
 // Resume prompt: seed a saved position for another video, then open it.
 const RESUME_ID = "e2eVideo002";
 await worker.evaluate(async (videoId) => {

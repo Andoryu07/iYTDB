@@ -12,3 +12,10 @@ body { margin: 0; }
   padding: 8px 12px; border: 0; background: transparent; cursor: pointer; text-align: left;
 }
 .link-row:hover { color: var(--accent); }
+.now-card { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.now-thumb { width: 96px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; flex: none; background: var(--surface-2); }
+.creator-count {
+  text-align: left; border: 0; background: var(--accent-soft); color: var(--text); border-radius: 8px; padding: 8px 10px; cursor: pointer; font-size: 13px;
+}
+.creator-count:hover { filter: brightness(0.97); }
+.log-form .star { font-size: 24px; }

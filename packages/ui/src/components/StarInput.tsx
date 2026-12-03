@@ -10,9 +10,11 @@ export function StarInput({ value, onChange }: { value: Rating | undefined; onCh
       {[1, 2, 3, 4, 5].map((star) => {
         const fill = shown >= star ? 1 : shown >= star - 0.5 ? 0.5 : 0;
         return (
-          <span key={star} className="star" aria-hidden>
-            <span className="star-bg">★</span>
-            <span className="star-fg" style={{ width: `${fill * 100}%` }}>
+          <span key={star} className="star">
+            <span className="star-bg" aria-hidden>
+              ★
+            </span>
+            <span className="star-fg" aria-hidden style={{ width: `${fill * 100}%` }}>
               ★
             </span>
             {[star - 0.5, star].map((v) => (
@@ -21,7 +23,7 @@ export function StarInput({ value, onChange }: { value: Rating | undefined; onCh
                 type="button"
                 role="radio"
                 aria-checked={value === v}
-                aria-label={`${v} stars`}
+                aria-label={v === 1 ? "1 star" : `${v} stars`}
                 className={v % 1 ? "half left" : "half right"}
                 onMouseEnter={() => setHover(v)}
                 onFocus={() => setHover(v)}

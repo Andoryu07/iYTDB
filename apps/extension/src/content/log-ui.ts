@@ -99,7 +99,7 @@ function starInput(initial: Rating | undefined, onChange: (r: Rating | undefined
       h("button", {
         type: "button",
         className: side,
-        "aria-label": `${v} stars`,
+        "aria-label": v === 1 ? "1 star" : `${v} stars`,
         onMouseenter: () => paint(v),
         onClick: () => {
           value = value === v ? undefined : (v as Rating);
