@@ -12,6 +12,8 @@ export interface Channel {
   name: string;
   handle?: string;
   avatarUrl?: string;
+  /** When the extension last looked up the channel page for missing details. */
+  detailsCheckedAt?: number;
   firstSeenAt: number;
   updatedAt: number;
 }

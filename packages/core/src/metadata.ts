@@ -18,10 +18,12 @@ export interface VideoInfo {
 const isHandle = (id: string) => id.startsWith("@");
 
 /**
- * Re-points everything stored under a creator's @handle to their channel id,
- * for creators first seen without an id (e.g. scraped from a playlist page).
+ * Re-points everything stored under one channel id (typically a creator's
+ * @handle, for creators first seen without an id) to another, and removes it.
+ * Returns the removed channel, if there was one.
  */
-async function absorbHandleAlias(store: Store, handle: string, channelId: string): Promise<Channel | undefined> {
+export async function mergeChannelInto(store: Store, handle: string, channelId: string): Promise<Channel | undefined> {
+  if (handle === channelId) return undefined;
   const alias = await store.get("channels", handle);
   if (!alias) return undefined;
   const [videos, sessions] = await Promise.all([store.getAll("videos"), store.getAll("sessions")]);
@@ -65,7 +67,7 @@ export class MetadataWriter {
 
     let alias: Channel | undefined;
     if (handle && !isHandle(channelId)) {
-      alias = await absorbHandleAlias(this.store, handle, channelId);
+      alias = await mergeChannelInto(this.store, handle, channelId);
       this.handles?.set(handle.toLowerCase(), channelId);
     }
 

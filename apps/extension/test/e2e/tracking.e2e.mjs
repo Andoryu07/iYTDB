@@ -67,6 +67,7 @@ assert.equal(data.videos[0]?.id, VIDEO_ID);
 assert.equal(data.videos[0]?.durationSec, 600);
 assert.equal(data.channels[0]?.id, "UCfakechannel000000000");
 assert.equal(data.channels[0]?.handle, "@fakecreator");
+assert.equal(data.channels[0]?.avatarUrl, "https://yt3.ggpht.com/fake-avatar=s176-c-k-c0x00ffffff-no-rj", "profile picture saved");
 assert.equal(data.sessions.length, 1);
 assert.ok(data.sessions[0].watchedSec >= 8, "watched time recorded");
 assert.ok(data.progress[0].positionSec >= 8, "resume position recorded");

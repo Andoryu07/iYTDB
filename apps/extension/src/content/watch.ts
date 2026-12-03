@@ -88,6 +88,24 @@ export class Watch {
     this.lastHeartbeatAt = Date.now();
     this.sample(true);
     this.hooks.onOpen?.(this, response);
+    if (!info.channelAvatarUrl) this.retryAvatar([3000, 8000, 15000]);
+  }
+
+  /** Profile pictures load lazily; look again a little later and save it when found. */
+  private retryAvatar(delays: number[]): void {
+    const [delay, ...rest] = delays;
+    if (delay === undefined) return;
+    setTimeout(async () => {
+      if (this.stopped || !this.info || !this.video || !this.isStillCurrent()) return;
+      const raw = await requestPlayerInfo(this.url.videoId);
+      const fresh = buildVideoInfo(this.url, raw, readDomInfo(document), this.video.duration, document.title);
+      if (fresh.channelAvatarUrl && fresh.channelId === this.info.channelId) {
+        this.info = { ...this.info, channelAvatarUrl: fresh.channelAvatarUrl };
+        sendToBackground({ type: "video:metadata", info: this.info }).catch(() => undefined);
+      } else {
+        this.retryAvatar(rest);
+      }
+    }, delay);
   }
 
   /** Stops tracking and flushes what has been watched. */

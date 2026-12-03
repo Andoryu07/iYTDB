@@ -1,9 +1,21 @@
 import { exportSnapshot, IndexedDBStore, loadSnapshot, mergeSnapshots, parseExport, Recorder, replaceSnapshot } from "@iytdb/core";
+import { ChannelDetailsFiller } from "./channel-details";
 import { matchesPattern } from "./match-pattern";
 import type { ContentMessage, OpenVideoResponse, ResponseMap } from "./messages";
 
 const store = new IndexedDBStore();
 const recorder = new Recorder(store);
+const channelDetails = new ChannelDetailsFiller(store);
+
+/** Fill in missing profile pictures shortly after things change, not on every message. */
+let detailsTimer: ReturnType<typeof setTimeout> | null = null;
+function scheduleChannelDetails(delayMs = 20_000) {
+  if (detailsTimer) clearTimeout(detailsTimer);
+  detailsTimer = setTimeout(() => {
+    detailsTimer = null;
+    void channelDetails.schedule();
+  }, delayMs);
+}
 
 /** True for pages of the iYTDB app, i.e. where our manifest injects the app bridge. */
 function isAppPage(url: string | undefined): boolean {
@@ -32,6 +44,7 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
     case "video:open": {
       const decision = await recorder.openVideo(message.info, message.requestedStartSec);
       const settings = await store.getSettings();
+      if (!message.info.channelAvatarUrl) scheduleChannelDetails();
       return { decision, settings } satisfies OpenVideoResponse;
     }
     case "video:heartbeat": {
@@ -41,6 +54,10 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
           ? { ...message.session, device: settings.deviceName }
           : message.session;
       return recorder.heartbeat(message.info, session, message.positionSec);
+    }
+    case "video:metadata": {
+      await recorder.saveMetadata(message.info);
+      return null;
     }
     case "app:sync": {
       if (!isAppPage(senderUrl)) throw new Error("Sync is only allowed from the iYTDB app");
@@ -57,6 +74,8 @@ chrome.runtime.onMessage.addListener((message: ContentMessage, sender, sendRespo
     .catch((err: unknown) => sendResponse({ error: err instanceof Error ? err.message : String(err) }));
   return true;
 });
+
+chrome.runtime.onStartup.addListener(() => scheduleChannelDetails(60_000));
 
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === "install") {

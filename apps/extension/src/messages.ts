@@ -4,6 +4,7 @@ import type { ExportFile, HeartbeatResult, ResumeDecision, Settings, VideoInfo, 
 export type ContentMessage =
   | { type: "video:open"; info: VideoInfo; requestedStartSec?: number }
   | { type: "video:heartbeat"; info: VideoInfo; session: WatchSession | null; positionSec: number }
+  | { type: "video:metadata"; info: VideoInfo }
   | { type: "app:sync"; data: ExportFile };
 
 export interface OpenVideoResponse {
@@ -14,6 +15,7 @@ export interface OpenVideoResponse {
 export interface ResponseMap {
   "video:open": OpenVideoResponse;
   "video:heartbeat": HeartbeatResult | null;
+  "video:metadata": null;
   "app:sync": ExportFile;
 }
 

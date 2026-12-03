@@ -83,6 +83,11 @@ export function readDomInfo(doc: Document): DomInfo {
   return info;
 }
 
+/** YouTube avatar URLs carry a size ("=s48-c-k…"); ask for a sharper one. */
+export function upscaleAvatar(url: string): string {
+  return url.replace(/=s\d+(-)/, "=s176$1").replace(/=s\d+$/, "=s176");
+}
+
 /** Combines player data, page data and the URL into the info the recorder needs. */
 export function buildVideoInfo(
   url: ParsedVideoUrl,
@@ -107,7 +112,8 @@ export function buildVideoInfo(
     thumbnailUrl: raw?.thumbnailUrl ?? thumbnailUrl(url.videoId),
   };
   if (fromHref.handle) info.channelHandle = fromHref.handle;
-  if (dom.avatarUrl) info.channelAvatarUrl = dom.avatarUrl;
+  const avatar = raw?.channelAvatarUrl ?? dom.avatarUrl;
+  if (avatar) info.channelAvatarUrl = upscaleAvatar(avatar);
   return info;
 }
 

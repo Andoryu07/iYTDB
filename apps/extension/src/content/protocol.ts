@@ -12,6 +12,8 @@ export interface RawPlayerInfo {
   lengthSeconds?: number;
   isLive?: boolean;
   thumbnailUrl?: string;
+  /** The channel's profile picture, from the owner section's page data. */
+  channelAvatarUrl?: string;
 }
 
 export type BridgeMessage = { source: typeof BRIDGE_SOURCE; type: "player-info"; info: RawPlayerInfo };

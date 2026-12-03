@@ -38,7 +38,44 @@ function fromResponse(resp: YtPlayerResponse | undefined): RawPlayerInfo | null 
   return info;
 }
 
+type Thumbs = { thumbnails?: { url: string; width?: number }[] };
+
+/** YouTube's custom elements keep their render data on the element itself. */
+function elementData(el: Element | null): Record<string, unknown> | undefined {
+  const e = el as (Element & { data?: unknown; __data?: { data?: unknown }; polymerController?: { data?: unknown } }) | null;
+  const data = e?.data ?? e?.__data?.data ?? e?.polymerController?.data;
+  return data && typeof data === "object" ? (data as Record<string, unknown>) : undefined;
+}
+
+function largest(thumbs: Thumbs | undefined): string | undefined {
+  const list = thumbs?.thumbnails ?? [];
+  const best = [...list].sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
+  if (!best?.url) return undefined;
+  return best.url.startsWith("//") ? `https:${best.url}` : best.url;
+}
+
+/** Avatar of the channel shown under the player, if it belongs to `channelId`. */
+function ownerAvatar(channelId: string | undefined): string | undefined {
+  const data = elementData(document.querySelector("ytd-watch-metadata ytd-video-owner-renderer, ytd-video-owner-renderer"));
+  if (!data) return undefined;
+  const endpoint = data.navigationEndpoint as { browseEndpoint?: { browseId?: string } } | undefined;
+  const owner = endpoint?.browseEndpoint?.browseId;
+  // After in-page navigation the section may briefly still show the previous video's channel.
+  if (channelId && owner && owner !== channelId) return undefined;
+  return largest(data.thumbnail as Thumbs | undefined);
+}
+
+function withAvatar(info: RawPlayerInfo): RawPlayerInfo {
+  const avatar = ownerAvatar(info.channelId);
+  return avatar ? { ...info, channelAvatarUrl: avatar } : info;
+}
+
 function findInfo(videoId: string): RawPlayerInfo | null {
+  const info = findPlayerInfo(videoId);
+  return info ? withAvatar(info) : null;
+}
+
+function findPlayerInfo(videoId: string): RawPlayerInfo | null {
   const players = [
     document.getElementById("movie_player"),
     document.getElementById("shorts-player"),
