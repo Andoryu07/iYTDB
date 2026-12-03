@@ -2,7 +2,7 @@
   "name": "iytdb",
   "private": true,
   "version": "0.1.0",
-  "description": "Track the YouTube videos you watch: time spent, favourite creators, resume points and a watch diary.",
+  "description": "iYTDB, the Internet YouTube Database: time watched, your creators, resume points and a diary of the videos you watch.",
   "type": "module",
   "workspaces": [
     "packages/*",

@@ -1,18 +1,46 @@
 {
-  "name": "iYTDB – YouTube watch tracker",
+  "name": "iYTDB",
   "short_name": "iYTDB",
-  "description": "Your personal database of the YouTube videos you watch: time spent, creators, resume points and a watch diary.",
+  "description": "iYTDB, the Internet YouTube Database: time watched, your creators, resume points and a diary of the videos you watch.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b0b0d",
   "theme_color": "#0b0b0d",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "Continue watching", "url": "./#/continue" },
-    { "name": "Diary", "url": "./#/diary" }
+    {
+      "name": "Continue watching",
+      "url": "./#/continue"
+    },
+    {
+      "name": "Diary",
+      "url": "./#/diary"
+    }
   ]
 }

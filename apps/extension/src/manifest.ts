@@ -18,10 +18,10 @@ export function buildManifest(browser: TargetBrowser, version: string, options: 
   const icons = { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" };
   const manifest: Record<string, unknown> = {
     manifest_version: 3,
-    name: "iYTDB – YouTube watch tracker",
+    name: "iYTDB",
     short_name: "iYTDB",
     version,
-    description: "Tracks the YouTube videos you watch: time spent, favourite creators, resume points and a watch diary.",
+    description: "iYTDB, the Internet YouTube Database: time watched, your creators, resume points and a diary of the videos you watch.",
     icons,
     action: { default_title: "iYTDB", default_popup: "popup.html", default_icon: icons },
     options_ui: { page: "dashboard.html#/settings", open_in_tab: true },

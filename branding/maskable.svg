@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed variant for Android adaptive icons: artwork inside the 80% safe zone. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#211836"/>
+      <stop offset="1" stop-color="#09080e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.45" r="0.55">
+      <stop offset="0" stop-color="#8b3dff" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#8b3dff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#d2b6ff"/>
+      <stop offset="1" stop-color="#7a2cff"/>
+    </linearGradient>
+    <linearGradient id="play" x1="0.3" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d9c8ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+  <g transform="translate(256 256) scale(0.78) translate(-256 -256)">
+    <circle cx="256" cy="256" r="150" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="34"/>
+    <circle cx="256" cy="256" r="150" fill="none" stroke="url(#ring)" stroke-width="34" stroke-linecap="round"
+      stroke-dasharray="735.1 942.5" transform="rotate(-90 256 256)"/>
+    <path d="M224 186 L224 326 L338 256 Z" fill="url(#play)" stroke="url(#play)" stroke-width="26" stroke-linejoin="round"/>
+  </g>
+</svg>

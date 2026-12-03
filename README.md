@@ -1,7 +1,9 @@
+<img src="branding/icon.svg" width="96" alt="iYTDB icon">
+
 # iYTDB
 
-**iYTDB** is a personal database of the YouTube videos you watch — a Letterboxd/Netflix-style
-history for YouTube. A browser extension records what you actually watch, and a dashboard
+**iYTDB**, the *Internet YouTube Database*, is a personal database of the YouTube videos you
+watch — a Letterboxd/Netflix-style history for YouTube. A browser extension records what you actually watch, and a dashboard
 (inside the extension and as an installable app for desktop and mobile) turns it into stats,
 resume points and a watch diary.
 
@@ -18,7 +20,9 @@ Everything stays on your device. There is no account and no server.
   watched (tracked or logged in the diary), and a page per creator. While watching, a chip next to
   YouTube's Subscribe button and the toolbar popup show how many videos from that creator you've
   seen, and on a creator's channel page a progress ring shows what share of their videos you've
-  watched.
+  watched (videos in your diary; ones you only started don't count).
+- **Watched tags** – videos in your diary get a green *✓ Watched* tag on YouTube's video tiles,
+  next to the views and upload date, and channel pages get a *Show only unwatched* button.
 - **Continue watching** – iYTDB remembers where you left off and, when you reopen a video, offers
   to resume (or resumes automatically, with a "Start over" option). A link with `?t=` always wins.
 - **Diary** – finished videos are logged automatically, once per day, with rewatches detected.
@@ -115,7 +119,7 @@ Useful scripts in `apps/extension`:
 
 ```bash
 npm run watch -w @iytdb/extension     # rebuild the Chrome extension on change
-npm run icons -w @iytdb/extension     # regenerate the icons for the extension and the app
+npm run icons -w @iytdb/extension     # render branding/icon.svg to the extension's and app's PNGs (needs Playwright)
 ```
 
 ## How tracking works
