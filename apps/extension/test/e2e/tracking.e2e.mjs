@@ -158,6 +158,12 @@ await page.locator("#tile-watched").waitFor({ state: "visible" });
 if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/channel-watched-tags.png` });
 console.log("Watched tags and the unwatched filter work");
 
+// Switching channels in-page updates the ring once the new channel's data is there.
+await page.evaluate(() => window.__switchChannel());
+await page.locator("[data-iytdb=channel-ring]").getByText("0 of 12 videos watched").waitFor({ timeout: 15_000 });
+assert.equal(await page.getByText("1 of 40 videos watched").count(), 0, "old channel's count is gone");
+console.log("Ring follows in-page channel switches");
+
 // Resume prompt: seed a saved position for another video, then open it.
 const RESUME_ID = "e2eVideo002";
 await worker.evaluate(async (videoId) => {

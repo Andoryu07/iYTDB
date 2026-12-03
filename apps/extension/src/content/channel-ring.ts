@@ -92,6 +92,7 @@ export class ChannelRing {
 
   destroy(): void {
     this.stopped = true;
+    chrome.storage.onChanged.removeListener(this.onStorage);
     if (this.timer) clearInterval(this.timer);
     this.host.remove();
   }
@@ -101,10 +102,27 @@ export class ChannelRing {
     let info: ChannelPageInfo | null = null;
     for (let i = 0; i < 20 && !this.stopped; i++) {
       info = await requestChannelInfo();
-      if (info?.videoCount !== undefined && (info.channelId || info.handle)) break;
+      if (info && !info.stale && info.videoCount !== undefined && (info.channelId || info.handle)) break;
       await new Promise((r) => setTimeout(r, 500));
     }
-    if (this.stopped || !info || (!info.channelId && !info.handle)) return;
+    if (this.stopped || !info || info.stale || (!info.channelId && !info.handle)) return;
+    this.info = info;
+    await this.refresh();
+    if (this.stopped) return;
+    this.place();
+    this.timer = setInterval(() => this.place(), 2000);
+    // Keep the count current when videos get logged (here or in another tab).
+    chrome.storage.onChanged.addListener(this.onStorage);
+  }
+
+  private info: ChannelPageInfo | null = null;
+  private readonly onStorage = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+    if (area === "local" && changes.diaryChangedAt && !this.stopped) void this.refresh();
+  };
+
+  private async refresh(): Promise<void> {
+    const info = this.info;
+    if (!info) return;
     let ctx: ChannelContext;
     try {
       ctx = await sendToBackground({
@@ -118,8 +136,6 @@ export class ChannelRing {
     }
     if (this.stopped) return;
     this.render(info, ctx);
-    this.place();
-    this.timer = setInterval(() => this.place(), 2000);
   }
 
   private render(info: ChannelPageInfo, ctx: ChannelContext): void {

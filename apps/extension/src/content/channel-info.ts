@@ -8,6 +8,8 @@ export interface ChannelPageInfo {
   videoCount?: number;
   /** True when the header abbreviated the count (1.2K), so it's approximate. */
   approximate?: boolean;
+  /** The page still showed another channel's data; try again shortly. */
+  stale?: boolean;
 }
 
 /** "/@name/videos" → { handle }, "/channel/UC…" → { channelId } */
@@ -62,6 +64,24 @@ function deepFind<T>(root: unknown, pick: (n: Json) => T | undefined, maxNodes =
 
 const HEADER = "yt-page-header-view-model, #page-header, ytd-c4-tabbed-header-renderer, #channel-header, ytm-c4-tabbed-header-renderer, .c4-tabbed-header";
 
+function fromUrlOnly(info: ChannelPageInfo): ChannelPageInfo {
+  const out: ChannelPageInfo = {};
+  if (info.handle) out.handle = info.handle;
+  if (info.channelId) out.channelId = info.channelId;
+  return out;
+}
+
+/** Whether the page's channel metadata is for the channel named in the URL. */
+function matchesUrl(meta: Json, info: ChannelPageInfo): boolean {
+  if (info.channelId) return meta.externalId === undefined || meta.externalId === info.channelId;
+  if (!info.handle) return true;
+  const handle = info.handle.toLowerCase();
+  const urls = [meta.vanityChannelUrl, ...(Array.isArray(meta.ownerUrls) ? meta.ownerUrls : [])]
+    .filter((u): u is string => typeof u === "string")
+    .map((u) => decodeURIComponent(u).toLowerCase());
+  return urls.length === 0 || urls.some((u) => u.endsWith(`/${handle}`));
+}
+
 /** The channel's metadata block in a browse response (it sits near the top, so look there first). */
 function channelMetadata(data: unknown): Json | undefined {
   if (!isObj(data)) return undefined;
@@ -94,6 +114,9 @@ export function readChannelPage(doc: Document = document): ChannelPageInfo {
       meta = initialMeta;
     }
   }
+  // After in-page navigation the previous channel's data can linger for a moment:
+  // only use page data once it belongs to the channel in the address bar.
+  if (meta && !matchesUrl(meta, info)) return { ...fromUrlOnly(info), stale: true };
   if (typeof meta?.externalId === "string") info.channelId = meta.externalId;
   if (typeof meta?.title === "string") info.name = meta.title;
   if (isObj(data)) {
@@ -110,6 +133,9 @@ export function readChannelPage(doc: Document = document): ChannelPageInfo {
 
   if (info.videoCount === undefined) {
     const header = doc.querySelector(HEADER);
+    const text = header?.textContent ?? "";
+    // The header may also still show the previous channel.
+    if (info.handle && !meta && !text.toLowerCase().includes(info.handle.toLowerCase())) return { ...fromUrlOnly(info), stale: true };
     const parsed = header?.textContent ? parseVideoCount(header.textContent.replace(/\s+/g, " ")) : null;
     if (parsed) Object.assign(info, { videoCount: parsed.count, approximate: parsed.approximate });
   }

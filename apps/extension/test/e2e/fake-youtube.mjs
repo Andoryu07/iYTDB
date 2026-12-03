@@ -169,6 +169,19 @@ export function fakeChannelPage({ channelId = "UCfakechannel000000000", name = "
     metadata: { channelMetadataRenderer: { externalId: ${JSON.stringify(channelId)}, title: ${JSON.stringify(name)} } },
     header: { pageHeaderRenderer: { content: { pageHeaderViewModel: { metadata: { contentMetadataViewModel: { metadataRows: [{ metadataParts: [{ text: { content: "1.2K subscribers" } }, { text: { content: "${videos} videos" } }] }] } } } } } },
   };
+  document.querySelector("ytd-browse").data.metadata.channelMetadataRenderer.vanityChannelUrl = "http://www.youtube.com/@fakecreator";
+  // In-page navigation to another channel: the URL changes first, the page data a moment later.
+  window.__switchChannel = () => {
+    history.pushState(null, "", "/@othercreator/videos");
+    document.dispatchEvent(new Event("yt-navigate-finish"));
+    setTimeout(() => {
+      document.querySelector("yt-page-header-view-model h1").textContent = "Other Creator";
+      document.querySelector("ytd-browse").data = {
+        metadata: { channelMetadataRenderer: { externalId: "UCothercreatorxxxxxxxx", title: "Other Creator", vanityChannelUrl: "http://www.youtube.com/@othercreator" } },
+        header: { text: { content: "12 videos" } },
+      };
+    }, 1500);
+  };
 </script>
 </body></html>`;
 }
