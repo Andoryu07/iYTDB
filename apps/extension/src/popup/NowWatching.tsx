@@ -84,7 +84,7 @@ export function NowWatching({ data, openDashboard }: { data: Snapshot; openDashb
         </div>
         {creator && (
           <button type="button" className="creator-count" onClick={() => openDashboard(`/creators/${encodeURIComponent(creator.channelId)}`)}>
-            You've watched <strong>{plural(creator.videoCount, "video")}</strong> from {creator.name}
+            You've watched <strong>{plural(creator.finishedCount, "video")}</strong> from {creator.name}
             <span className="muted"> · {formatDuration(creator.watchedSec)}</span>
           </button>
         )}

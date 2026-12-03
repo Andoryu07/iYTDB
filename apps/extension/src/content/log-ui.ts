@@ -197,7 +197,7 @@ export function openLogDialog({ info, context, entry, container, onSaved }: LogD
         {},
         h("div", { className: "title" }, info.title),
         h("div", { className: "muted" }, info.channelName),
-        creator && h("div", { className: "muted" }, `You've watched ${creator.videoCount} ${creator.videoCount === 1 ? "video" : "videos"} from ${creator.name}`),
+        creator && h("div", { className: "muted" }, `You've watched ${creator.finishedCount} ${creator.finishedCount === 1 ? "video" : "videos"} from ${creator.name}`),
       ),
     ),
     h("label", { className: "field" }, h("span", { className: "muted" }, "Watched on"), dateInput),
@@ -324,7 +324,7 @@ export class LogBar {
           title: `${formatDuration(creator.watchedSec)} watched · open in iYTDB`,
           onClick: () => void sendToBackground({ type: "dashboard:open", path: `/creators/${encodeURIComponent(creator.channelId)}` }),
         },
-        h("strong", {}, String(creator.videoCount)),
+        h("strong", {}, String(creator.finishedCount)),
         " watched from this creator",
       );
     this.bar.replaceChildren(button, ...(chip ? [chip] : []));

@@ -90,7 +90,7 @@ async function channelContext(channelId?: string, handle?: string, name?: string
     await store.put("channels", { ...channel, handle });
   }
   const stat = channel ? channelStats(data).find((s) => s.channelId === channel.id) : undefined;
-  return { channelId: channel?.id ?? null, name: channel?.name ?? null, videoCount: stat?.videoCount ?? 0, watchedSec: stat?.watchedSec ?? 0 };
+  return { channelId: channel?.id ?? null, name: channel?.name ?? null, videoCount: stat?.finishedCount ?? 0, watchedSec: stat?.watchedSec ?? 0 };
 }
 
 async function handle(message: ContentMessage, senderUrl?: string): Promise<ResponseMap[ContentMessage["type"]]> {

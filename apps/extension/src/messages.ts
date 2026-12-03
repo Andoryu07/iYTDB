@@ -64,6 +64,7 @@ export interface ChannelContext {
   /** The creator as stored, if you have watched or logged anything of theirs. */
   channelId: string | null;
   name: string | null;
+  /** Videos of theirs in your diary (logged or finished); unfinished ones don't count. */
   videoCount: number;
   watchedSec: number;
 }
