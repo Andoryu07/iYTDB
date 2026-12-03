@@ -14,7 +14,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { useSnapshot } from "../data";
 import { downloadText, readFileText } from "../download";
 import { plural } from "../format";
-import { getTheme, setTheme, type ThemeChoice } from "../theme";
+import { ACCENTS, getAccent, getTheme, setAccent, setTheme, THEMES, type ThemeChoice } from "../theme";
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange(v: boolean): void }) {
   return (
@@ -36,6 +36,7 @@ export function Settings({ extra }: { extra?: ReactNode }) {
   const { data, store, mutate } = useSnapshot();
   const settings = data.settings;
   const [theme, setThemeState] = useState<ThemeChoice>(getTheme);
+  const [accent, setAccentState] = useState(getAccent);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [pending, setPending] = useState<Snapshot | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -166,9 +167,9 @@ export function Settings({ extra }: { extra?: ReactNode }) {
         </div>
         <div className="settings">
           <div className="setting">
-            <span style={{ fontWeight: 550 }}>Theme</span>
+            <span style={{ fontWeight: 600 }}>Theme</span>
             <div className="segmented" role="group" aria-label="Theme">
-              {(["system", "light", "dark"] as ThemeChoice[]).map((t) => (
+              {(Object.keys(THEMES) as ThemeChoice[]).map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -178,8 +179,28 @@ export function Settings({ extra }: { extra?: ReactNode }) {
                     setThemeState(t);
                   }}
                 >
-                  {t[0]!.toUpperCase() + t.slice(1)}
+                  {THEMES[t]}
                 </button>
+              ))}
+            </div>
+          </div>
+          <div className="setting">
+            <span style={{ fontWeight: 600 }}>Accent colour</span>
+            <div className="swatches" role="group" aria-label="Accent colour">
+              {ACCENTS.map((a) => (
+                <button
+                  key={a.value}
+                  type="button"
+                  className="swatch"
+                  style={{ background: a.value }}
+                  aria-label={a.name}
+                  title={a.name}
+                  aria-pressed={accent === a.value}
+                  onClick={() => {
+                    setAccent(a.value);
+                    setAccentState(a.value);
+                  }}
+                />
               ))}
             </div>
           </div>

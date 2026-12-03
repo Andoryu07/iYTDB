@@ -55,3 +55,8 @@ export const RepeatIcon = () => (
     <path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4" />
   </svg>
 );
+export const NoteIcon = () => (
+  <svg {...base} width="16" height="16">
+    <path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5" />
+  </svg>
+);

@@ -1,13 +1,19 @@
-import { diaryStats, groupDiaryByMonth, ratingStars, type DiaryEntry } from "@iytdb/core";
+import { dayKeyToDate, diaryStats, formatTimestamp, groupDiaryByMonth, ratingStars, sortDiary, toDayKey, type DiaryEntry } from "@iytdb/core";
 import { useMemo, useState } from "react";
-import { ChannelLink, Empty, StatTile, Thumbnail, VideoLink } from "../components/common";
+import { ActivityCalendar } from "../components/ActivityCalendar";
+import { ChannelLink, Empty, Thumbnail, VideoLink } from "../components/common";
 import { DiaryEditor } from "../components/DiaryEditor";
-import { HeartIcon, RepeatIcon } from "../components/icons";
+import { HeartIcon, NoteIcon, RepeatIcon } from "../components/icons";
 import { useSnapshot } from "../data";
-import { formatMonth, plural } from "../format";
-import { dayKeyToDate } from "@iytdb/core";
+import { formatMonth } from "../format";
 
 type Filter = "all" | "rated" | "liked" | "rewatch";
+const FILTERS: [Filter, string][] = [
+  ["all", "All"],
+  ["rated", "Rated"],
+  ["liked", "Liked"],
+  ["rewatch", "Rewatches"],
+];
 
 export function Diary() {
   const { data, videos, channels } = useSnapshot();
@@ -15,122 +21,231 @@ export function Diary() {
   const [filter, setFilter] = useState<Filter>("all");
   const [year, setYear] = useState<string>("all");
 
+  const thisYear = toDayKey(Date.now()).slice(0, 4);
   const stats = useMemo(() => diaryStats(data.diary), [data]);
   const years = Object.keys(stats.perYear).sort().reverse();
-  const months = useMemo(() => {
-    const entries = data.diary.filter(
-      (e) =>
-        (year === "all" || e.watchedOn.startsWith(year)) &&
-        (filter === "all" || (filter === "rated" && e.rating) || (filter === "liked" && e.liked) || (filter === "rewatch" && e.rewatch)),
+  const inYear = (e: DiaryEntry) => year === "all" || e.watchedOn.startsWith(year);
+  const months = useMemo(
+    () =>
+      groupDiaryByMonth(
+        data.diary.filter(
+          (e) =>
+            inYear(e) &&
+            (filter === "all" || (filter === "rated" && e.rating) || (filter === "liked" && e.liked) || (filter === "rewatch" && e.rewatch)),
+        ),
+      ),
+    [data, filter, year],
+  );
+
+  const highestRated = useMemo(() => {
+    const best = new Map<string, DiaryEntry>();
+    for (const e of sortDiary(data.diary.filter((x) => x.rating && inYear(x))).sort((a, b) => b.rating! - a.rating!)) {
+      if (!best.has(e.videoId)) best.set(e.videoId, e);
+    }
+    return [...best.values()].slice(0, 5);
+  }, [data, year]);
+  const onThisDay = useMemo(() => {
+    const md = toDayKey(Date.now()).slice(5);
+    return sortDiary(data.diary.filter((e) => e.watchedOn.slice(5) === md && !e.watchedOn.startsWith(thisYear)));
+  }, [data, thisYear]);
+
+  if (data.diary.length === 0) {
+    return (
+      <>
+        <div className="page-header">
+          <h1>Diary</h1>
+        </div>
+        <div className="card">
+          <Empty title="Your diary is empty">
+            Finished videos are logged automatically. Use the Log button on YouTube, or add your liked videos from your Liked videos page.
+          </Empty>
+        </div>
+      </>
     );
-    return groupDiaryByMonth(entries);
-  }, [data, filter, year]);
+  }
+
+  const asideRow = (e: DiaryEntry, sub: string) => {
+    const video = videos.get(e.videoId);
+    return (
+      <li key={e.id}>
+        <VideoLink videoId={e.videoId} className="aside-row">
+          <Thumbnail videoId={e.videoId} showDuration={false} {...(video ? { video } : {})} />
+          <div className="stack" style={{ gap: 0, flex: 1 }}>
+            <span className="clamp2 small" style={{ fontWeight: 650 }}>
+              {video?.title ?? e.videoId}
+            </span>
+            <span className="muted small">{sub}</span>
+          </div>
+          {e.rating && <span className="score">{e.rating.toFixed(1)}</span>}
+        </VideoLink>
+      </li>
+    );
+  };
 
   return (
     <>
       <div className="page-header">
         <div>
           <h1>Diary</h1>
-          <p>A log of what you watched and when — finished videos are added automatically.</p>
+          <p>What you watched and when. Finished videos are added automatically.</p>
         </div>
         <button type="button" className="btn primary" onClick={() => setEditing("new")} disabled={data.videos.length === 0}>
-          + Log a watch
+          + Log
         </button>
       </div>
 
-      <div className="grid tiles">
-        <StatTile label="Entries" value={stats.entries} hint={`${stats.rewatches} rewatches`} />
-        <StatTile label="Average rating" value={stats.averageRating ? stats.averageRating.toFixed(1) : "—"} hint={plural(stats.rated, "rated entry", "rated entries")} />
-        <StatTile label="Liked" value={stats.liked} />
-      </div>
+      <div className="diary-layout">
+        <div>
+          <div className="diary-stats">
+            <div>
+              <span className="big">{stats.entries}</span>
+              <span className="label">Entries</span>
+            </div>
+            <div>
+              <span className="big">{stats.perYear[thisYear] ?? 0}</span>
+              <span className="label">In {thisYear}</span>
+            </div>
+            <div>
+              <span className="big">{stats.liked}</span>
+              <span className="label">Liked</span>
+            </div>
+            <div>
+              <span className="big">{stats.averageRating ? stats.averageRating.toFixed(1) : "–"}</span>
+              <span className="label">Avg rating</span>
+            </div>
+          </div>
 
-      <div className="toolbar section">
-        <div className="segmented" role="group" aria-label="Filter">
-          {(
-            [
-              ["all", "All"],
-              ["rated", "Rated"],
-              ["liked", "Liked"],
-              ["rewatch", "Rewatches"],
-            ] as [Filter, string][]
-          ).map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
-              {label}
-            </button>
+          <ActivityCalendar sessions={data.sessions} diary={data.diary} {...(year === "all" ? {} : { year })} />
+
+          <div className="diary-toolbar">
+            <div className="chips" role="group" aria-label="Filter">
+              {FILTERS.map(([key, label]) => (
+                <button key={key} type="button" className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {years.length > 0 && (
+              <select className="select" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year">
+                <option value="all">All years</option>
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {months.length === 0 && <Empty title="No entries">Nothing logged for this filter.</Empty>}
+
+          {months.map((m) => (
+            <section key={m.month} className="month">
+              <h2 className="month-title">
+                <span>{formatMonth(m.month)}</span>
+                <span className="count">{m.entries.length}</span>
+              </h2>
+              <ul className="diary-list">
+                {m.entries.map((e) => {
+                  const video = videos.get(e.videoId);
+                  const date = dayKeyToDate(e.watchedOn);
+                  const channel = video ? channels.get(video.channelId) : undefined;
+                  return (
+                    <li
+                      key={e.id}
+                      className="diary-row"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Edit diary entry for ${video?.title ?? e.videoId}`}
+                      onClick={(ev) => {
+                        if ((ev.target as HTMLElement).closest("a")) return;
+                        setEditing(e);
+                      }}
+                      onKeyDown={(ev) => {
+                        if (ev.key === "Enter" || ev.key === " ") {
+                          ev.preventDefault();
+                          setEditing(e);
+                        }
+                      }}
+                    >
+                      <div className="diary-day">
+                        <span className="day-num">{date.getDate()}</span>
+                        <span className="day-name">{date.toLocaleDateString(undefined, { weekday: "short" })}</span>
+                      </div>
+                      <div className="diary-thumb">
+                        <Thumbnail videoId={e.videoId} {...(video ? { video } : {})} />
+                      </div>
+                      <div className="diary-body">
+                        <span className="diary-title">{video?.title ?? e.videoId}</span>
+                        <span className="muted small ellipsis">
+                          {video && (
+                            <ChannelLink channelId={video.channelId}>{channel?.name ?? video.channelId}</ChannelLink>
+                          )}
+                          {video && video.durationSec > 0 && ` · ${formatTimestamp(video.durationSec)}`}
+                        </span>
+                        <div className="diary-meta">
+                          {e.rating ? (
+                            <>
+                              <span className="stars" aria-label={`${e.rating} stars`}>
+                                {ratingStars(e.rating)}
+                              </span>
+                              <span className="score">{e.rating.toFixed(1)}</span>
+                            </>
+                          ) : null}
+                          {e.rewatch && <span className="tag">Rewatch</span>}
+                        </div>
+                      </div>
+                      <div className="diary-icons">
+                        {e.liked && (
+                          <span className="fav" title="Liked">
+                            <HeartIcon filled />
+                          </span>
+                        )}
+                        {e.rewatch && (
+                          <span title="Rewatch">
+                            <RepeatIcon />
+                          </span>
+                        )}
+                        {e.note && (
+                          <span title={e.note}>
+                            <NoteIcon />
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           ))}
         </div>
-        {years.length > 1 && (
-          <select className="select" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year">
-            <option value="all">All years</option>
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        )}
+
+        <aside className="diary-aside">
+          {highestRated.length > 0 && (
+            <section className="card aside-card">
+              <h2>Highest rated {year === "all" ? "ever" : `in ${year}`}</h2>
+              <ul className="aside-list">
+                {highestRated.map((e) => asideRow(e, channels.get(videos.get(e.videoId)?.channelId ?? "")?.name ?? ""))}
+              </ul>
+            </section>
+          )}
+          <section className="card aside-card">
+            <h2>On this day</h2>
+            {onThisDay.length ? (
+              <ul className="aside-list">
+                {onThisDay.map((e) => {
+                  const ago = Number(thisYear) - Number(e.watchedOn.slice(0, 4));
+                  return asideRow(e, `${ago} ${ago === 1 ? "year" : "years"} ago`);
+                })}
+              </ul>
+            ) : (
+              <p className="muted small" style={{ margin: 0 }}>
+                Nothing logged on this date in earlier years — yet.
+              </p>
+            )}
+          </section>
+        </aside>
       </div>
-
-      {months.length === 0 && (
-        <div className="card">
-          <Empty title="No diary entries">Finish a video or log one by hand.</Empty>
-        </div>
-      )}
-
-      {months.map((m) => (
-        <section key={m.month} className="section" style={{ marginTop: 18 }}>
-          <div className="section-head">
-            <h2>{formatMonth(m.month)}</h2>
-            <span className="muted small">{plural(m.entries.length, "entry", "entries")}</span>
-          </div>
-          <div className="card">
-            <ul className="list">
-              {m.entries.map((e) => {
-                const video = videos.get(e.videoId);
-                const date = dayKeyToDate(e.watchedOn);
-                return (
-                  <li key={e.id} className="row diary-row">
-                    <div className="day">
-                      <span className="num">{date.getDate()}</span>
-                      <span className="muted small">{date.toLocaleDateString(undefined, { weekday: "short" })}</span>
-                    </div>
-                    <VideoLink videoId={e.videoId} className="mini-thumb">
-                      <Thumbnail videoId={e.videoId} showDuration={false} {...(video ? { video } : {})} />
-                    </VideoLink>
-                    <div className="stack" style={{ flex: 1 }}>
-                      <VideoLink videoId={e.videoId} className="ellipsis">
-                        <span style={{ fontWeight: 600 }}>{video?.title ?? e.videoId}</span>
-                      </VideoLink>
-                      {video && (
-                        <ChannelLink channelId={video.channelId} className="muted small ellipsis">
-                          {channels.get(video.channelId)?.name ?? video.channelId}
-                        </ChannelLink>
-                      )}
-                      {e.note && <span className="small ellipsis">“{e.note}”</span>}
-                    </div>
-                    <div className="row diary-meta">
-                      {e.rating && <span className="stars" aria-label={`${e.rating} stars`}>{ratingStars(e.rating)}</span>}
-                      {e.liked && (
-                        <span className="liked" aria-label="Liked">
-                          <HeartIcon filled />
-                        </span>
-                      )}
-                      {e.rewatch && (
-                        <span className="muted" aria-label="Rewatch" title="Rewatch">
-                          <RepeatIcon />
-                        </span>
-                      )}
-                      <button type="button" className="btn ghost small" onClick={() => setEditing(e)}>
-                        Edit
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
-      ))}
 
       {editing && <DiaryEditor {...(editing === "new" ? {} : { entry: editing })} onClose={() => setEditing(null)} />}
     </>

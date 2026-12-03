@@ -26,8 +26,8 @@ svg { width: 30px; height: 30px; transform: rotate(-90deg); flex: none; }
 function palette(): string {
   const dark = document.documentElement.hasAttribute("dark") || matchMedia("(prefers-color-scheme: dark)").matches;
   return dark
-    ? "--text:#f1f1f1;--muted:#aaa;--pill:rgba(255,255,255,.1);--pill-hover:rgba(255,255,255,.2);--track:rgba(255,255,255,.18);--surface:#212121;--accent:#818cf8;"
-    : "--text:#0f0f0f;--muted:#606060;--pill:rgba(0,0,0,.05);--pill-hover:rgba(0,0,0,.1);--track:rgba(0,0,0,.12);--surface:#fff;--accent:#4338ca;";
+    ? "--text:#f1f1f1;--muted:#aaa;--pill:rgba(255,255,255,.1);--pill-hover:rgba(255,255,255,.2);--track:rgba(255,255,255,.18);--surface:#212121;--accent:#8b3dff;"
+    : "--text:#0f0f0f;--muted:#606060;--pill:rgba(0,0,0,.05);--pill-hover:rgba(0,0,0,.1);--track:rgba(0,0,0,.12);--surface:#fff;--accent:#8b3dff;";
 }
 
 /** Asks the page-world bridge what this channel page shows. */

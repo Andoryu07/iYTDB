@@ -82,11 +82,6 @@ export function BarChart({ bars, name, formatValue, ticks = defaultTicks, height
 
   return (
     <div className="chart" ref={ref}>
-      <div className="chart-tools">
-        <button type="button" className="btn ghost small" aria-pressed={table} onClick={() => setTable((t) => !t)}>
-          {table ? "Show chart" : "Show table"}
-        </button>
-      </div>
       {table ? (
         <div className="chart-table">
           <table>
@@ -161,6 +156,11 @@ export function BarChart({ bars, name, formatValue, ticks = defaultTicks, height
           )}
         </div>
       )}
+      <div className="chart-tools">
+        <button type="button" className="btn ghost small" aria-pressed={table} onClick={() => setTable((t) => !t)}>
+          {table ? "Show chart" : "Show table"}
+        </button>
+      </div>
     </div>
   );
 }

@@ -114,8 +114,7 @@ describe("diary", () => {
     expect(rows.length).toBe((await store.getAll("diary")).length);
 
     const { act } = await import("react");
-    const edit = rows[0]!.querySelector("button")!;
-    await act(async () => edit.click());
+    await act(async () => (rows[0] as HTMLElement).click());
     const dialog = container.querySelector("dialog")!;
     const fiveStars = dialog.querySelector<HTMLButtonElement>('button[aria-label="5 stars"]')!;
     const note = dialog.querySelector("textarea")!;

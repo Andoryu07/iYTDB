@@ -56,7 +56,7 @@ const options = {
     "process.env.NODE_ENV": JSON.stringify(args.watch ? "development" : "production"),
     __BROWSER__: JSON.stringify(browser),
   },
-  loader: { ".png": "file", ".svg": "file" },
+  loader: { ".png": "file", ".svg": "file", ".woff2": "file" },
   logLevel: "info",
 };
 

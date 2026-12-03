@@ -54,7 +54,7 @@ function Nav({ logoSrc }: { logoSrc?: string | undefined }) {
     <nav className="nav" aria-label="Main">
       <div className="brand">
         {logoSrc && <img src={logoSrc} alt="" />}
-        iYTDB
+        <span>iYTDB</span>
       </div>
       {NAV.map((item) => (
         <a key={item.to} href={`#${item.to}`} className={active(item.to) ? "active" : undefined} aria-current={active(item.to) ? "page" : undefined}>
