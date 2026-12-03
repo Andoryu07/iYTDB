@@ -48,7 +48,7 @@ describe("buildVideoInfo", () => {
     const info = buildVideoInfo(
       url,
       { videoId: "abcdefghijk", title: "T", author: "A", channelId: "UC1", lengthSeconds: 300 },
-      { title: "dom", channelName: "dom", channelHref: "/@handle" },
+      { title: "dom", channelName: "A", channelHref: "/@handle" },
       299.5,
     );
     expect(info).toMatchObject({ title: "T", channelId: "UC1", channelName: "A", channelHandle: "@handle", durationSec: 300 });
@@ -73,5 +73,29 @@ describe("buildVideoInfo", () => {
     expect(info.channelName).toBe("Unknown channel");
     expect(isComplete(info)).toBe(false);
     expect(isComplete({ ...info, channelId: "UC1" })).toBe(true);
+  });
+});
+
+describe("stale page data after in-page navigation", () => {
+  const url = { videoId: "abcdefghijk", kind: "video" as const };
+  const staleDom = { title: "Previous video", channelName: "Previous Creator", channelHref: "/@previous", avatarUrl: "https://yt3.ggpht.com/prev=s48-c" };
+
+  it("ignores the page's channel when it disagrees with the player", () => {
+    const info = buildVideoInfo(url, { videoId: "abcdefghijk", title: "New video", author: "GamePsych" }, staleDom, 600);
+    expect(info.channelId).toBe("unknown");
+    expect(info.channelName).toBe("GamePsych");
+    expect(info.channelAvatarUrl).toBeUndefined();
+    expect(isComplete(info)).toBe(false);
+  });
+
+  it("uses the page's channel when the names agree", () => {
+    const info = buildVideoInfo(url, { videoId: "abcdefghijk", author: "Previous Creator" }, staleDom, 600);
+    expect(info.channelId).toBe("@previous");
+  });
+
+  it("always prefers the player's channel id", () => {
+    const info = buildVideoInfo(url, { videoId: "abcdefghijk", author: "GamePsych", channelId: "UCgame" }, staleDom, 600);
+    expect(info).toMatchObject({ channelId: "UCgame", channelName: "GamePsych" });
+    expect(info.channelHandle).toBeUndefined();
   });
 });

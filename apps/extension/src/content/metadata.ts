@@ -83,6 +83,9 @@ export function readDomInfo(doc: Document): DomInfo {
   return info;
 }
 
+const normalise = (s: string) => s.normalize("NFKC").trim().toLowerCase();
+const sameName = (a: string, b: string) => normalise(a) === normalise(b);
+
 /** YouTube avatar URLs carry a size ("=s48-c-k…"); ask for a sharper one. */
 export function upscaleAvatar(url: string): string {
   return url.replace(/=s\d+(-)/, "=s176$1").replace(/=s\d+$/, "=s176");
@@ -96,7 +99,10 @@ export function buildVideoInfo(
   mediaDurationSec?: number,
   documentTitle?: string,
 ): VideoInfo {
-  const fromHref = parseChannelHref(dom.channelHref);
+  // Right after in-page navigation the page can still show the previous video's
+  // channel. Only use it when it agrees with the player (or the player says nothing).
+  const domTrusted = !raw?.author || !dom.channelName || sameName(raw.author, dom.channelName);
+  const fromHref = domTrusted ? parseChannelHref(dom.channelHref) : {};
   const channelId = raw?.channelId ?? fromHref.channelId ?? fromHref.handle ?? "unknown";
   const duration = raw?.lengthSeconds ?? (mediaDurationSec && Number.isFinite(mediaDurationSec) ? mediaDurationSec : 0);
   const title =
@@ -108,11 +114,11 @@ export function buildVideoInfo(
     durationSec: Math.round(duration),
     kind: raw?.isLive ? "live" : url.kind,
     channelId,
-    channelName: raw?.author ?? dom.channelName ?? (channelId === "unknown" ? "Unknown channel" : channelId),
+    channelName: raw?.author ?? (domTrusted ? dom.channelName : undefined) ?? (channelId === "unknown" ? "Unknown channel" : channelId),
     thumbnailUrl: raw?.thumbnailUrl ?? thumbnailUrl(url.videoId),
   };
   if (fromHref.handle) info.channelHandle = fromHref.handle;
-  const avatar = raw?.channelAvatarUrl ?? dom.avatarUrl;
+  const avatar = raw?.channelAvatarUrl ?? (domTrusted ? dom.avatarUrl : undefined);
   if (avatar) info.channelAvatarUrl = upscaleAvatar(avatar);
   return info;
 }

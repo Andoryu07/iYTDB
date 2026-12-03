@@ -177,7 +177,9 @@ export class Watch {
     while (!this.stopped && Date.now() < deadline) {
       const raw = await requestPlayerInfo(this.url.videoId);
       best = buildVideoInfo(this.url, raw, readDomInfo(document), video.duration, document.title);
-      if (raw && isComplete(best)) return best;
+      // Prefer waiting for the player's own channel id; accept page data only late.
+      const late = Date.now() > deadline - METADATA_TIMEOUT_MS / 3;
+      if (raw && isComplete(best) && (raw.channelId || late)) return best;
       await new Promise((r) => setTimeout(r, 500));
     }
     return best && isComplete(best) ? best : null;

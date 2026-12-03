@@ -83,10 +83,23 @@ function findPlayerInfo(videoId: string): RawPlayerInfo | null {
     ...document.querySelectorAll(".html5-video-player"),
   ].filter(Boolean) as YtPlayerElement[];
 
+  // The full player response (with the channel id) is the only trustworthy source.
   for (const player of players) {
     try {
       const info = fromResponse(player.getPlayerResponse?.());
       if (info?.videoId === videoId) return info;
+    } catch {
+      // Player API not ready yet.
+    }
+  }
+
+  // First page load: YouTube embeds the initial response as a global.
+  const initial = fromResponse((window as unknown as { ytInitialPlayerResponse?: YtPlayerResponse }).ytInitialPlayerResponse);
+  if (initial?.videoId === videoId) return initial;
+
+  // Lighter video data: title and author, but no channel id.
+  for (const player of players) {
+    try {
       const data = player.getVideoData?.();
       if (data?.video_id === videoId) {
         const fallback: RawPlayerInfo = { videoId };
@@ -96,13 +109,10 @@ function findPlayerInfo(videoId: string): RawPlayerInfo | null {
         return fallback;
       }
     } catch {
-      // Player API not ready yet.
+      // ignore
     }
   }
-
-  // First page load: YouTube embeds the initial response as a global.
-  const initial = fromResponse((window as unknown as { ytInitialPlayerResponse?: YtPlayerResponse }).ytInitialPlayerResponse);
-  return initial?.videoId === videoId ? initial : null;
+  return null;
 }
 
 const post = (message: BridgeMessage | PlaylistBridgeMessage) => window.postMessage(message, window.location.origin);
