@@ -373,3 +373,9 @@
 .bulk-fields .input[type="date"] { width: 160px; }
 .bulk-note { width: 170px; }
 @media (max-width: 800px) { .bulk-fields { width: 100%; } .bulk-note { flex: 1; } }
+
+/* ---------- Icons (two-tone) ---------- */
+.icon .duo { fill: currentColor; opacity: 0.22; }
+.icon .duo-stroke { opacity: 0.35; }
+.nav a.active .icon .duo { opacity: 0.4; }
+.diary-icons .fav .icon path { fill: currentColor; }
