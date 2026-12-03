@@ -1,0 +1,18 @@
+{
+  "name": "iYTDB – YouTube watch tracker",
+  "short_name": "iYTDB",
+  "description": "Your personal database of the YouTube videos you watch: time spent, creators, resume points and a watch diary.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f6fb",
+  "theme_color": "#4338ca",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Continue watching", "url": "./#/continue" },
+    { "name": "Diary", "url": "./#/diary" }
+  ]
+}
