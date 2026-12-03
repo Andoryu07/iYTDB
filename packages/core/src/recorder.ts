@@ -37,7 +37,8 @@ export class Recorder {
   async openVideo(info: VideoInfo, requestedStartSec?: number): Promise<ResumeDecision> {
     await this.saveMetadata(info);
     const [settings, progress] = await Promise.all([this.store.getSettings(), this.store.get("progress", info.videoId)]);
-    if (info.kind === "short" && !settings.trackShorts) return { resume: false, positionSec: 0 };
+    // Shorts loop and are too short to be worth resuming; live streams have no fixed timeline.
+    if (info.kind !== "video") return { resume: false, positionSec: 0 };
     return resumeDecision(progress, settings, requestedStartSec);
   }
 
@@ -55,7 +56,8 @@ export class Recorder {
 
     const result: HeartbeatResult = { progress };
     const justFinished = progress.completed && !(previous?.completed && previous.updatedAt > at - 6 * 3600_000);
-    if (justFinished && settings.autoDiary) {
+    // Shorts would flood the diary, so only regular videos and streams are logged automatically.
+    if (justFinished && settings.autoDiary && info.kind !== "short") {
       const diary = await this.store.getAll("diary");
       const day = toDayKey(at);
       if (shouldAutoLog(diary, info.videoId, day)) {

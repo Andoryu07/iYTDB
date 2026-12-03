@@ -81,6 +81,15 @@ describe("Recorder", () => {
     expect(r!.diaryEntry).toMatchObject({ watchedOn: "2024-05-03", rewatch: true });
   });
 
+  it("never offers resuming or auto-logs Shorts", async () => {
+    const short = { ...info, kind: "short" as const, durationSec: 40 };
+    await recorder.heartbeat(short, session(20, 20), 20);
+    expect((await recorder.openVideo(short)).resume).toBe(false);
+    const r = await recorder.heartbeat(short, session(40, 39), 39);
+    expect(r!.progress.completed).toBe(true);
+    expect(r!.diaryEntry).toBeUndefined();
+  });
+
   it("respects the autoDiary and trackShorts settings", async () => {
     const settings = await store.getSettings();
     await store.putSettings({ ...settings, autoDiary: false, trackShorts: false });
