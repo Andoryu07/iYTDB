@@ -5,8 +5,12 @@ import { deflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-const out = join(dirname(fileURLToPath(import.meta.url)), "..", "static", "icons");
-mkdirSync(out, { recursive: true });
+const here = dirname(fileURLToPath(import.meta.url));
+// The extension and the installable app share the same artwork.
+const targets = [
+  { dir: join(here, "..", "static", "icons"), sizes: [16, 32, 48, 128] },
+  { dir: join(here, "..", "..", "app", "public", "icons"), sizes: [16, 32, 48, 192, 512] },
+];
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -100,7 +104,8 @@ function pixel(px, py, size) {
   return [Math.round(r / hits), Math.round(g / hits), Math.round(b / hits), Math.round((hits / samples ** 2) * 255)];
 }
 
-for (const size of [16, 32, 48, 128, 192, 512]) {
-  writeFileSync(join(out, `icon-${size}.png`), png(size, pixel));
+for (const { dir, sizes } of targets) {
+  mkdirSync(dir, { recursive: true });
+  for (const size of sizes) writeFileSync(join(dir, `icon-${size}.png`), png(size, pixel));
+  console.log(`Icons written to ${dir}`);
 }
-console.log(`Icons written to ${out}`);
