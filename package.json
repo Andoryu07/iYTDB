@@ -9,8 +9,11 @@
     "apps/*"
   ],
   "scripts": {
+    "dev": "npm run dev -w @iytdb/app",
+    "build": "npm run build -w @iytdb/extension && npm run build -w @iytdb/app",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "npm run test:e2e -w @iytdb/extension && npm run test:e2e -w @iytdb/app",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
