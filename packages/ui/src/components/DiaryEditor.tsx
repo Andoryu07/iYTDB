@@ -1,4 +1,4 @@
-import { saveDiaryLog, type DiaryEntry } from "@iytdb/core";
+import { deleteDiaryLog, saveDiaryLog, type DiaryEntry } from "@iytdb/core";
 import { useEffect, useRef, useState } from "react";
 import { useSnapshot } from "../data";
 import { emptyLogValues, LogForm } from "./LogForm";
@@ -42,7 +42,7 @@ export function DiaryEditor({ entry, videoId, onClose }: DiaryEditorProps) {
           ? {
               onDelete: async () => {
                 if (!window.confirm("Delete this diary entry?")) return;
-                await mutate((store) => store.delete("diary", entry.id));
+                await mutate((store) => deleteDiaryLog(store, entry.id));
                 onClose();
               },
             }
@@ -50,7 +50,7 @@ export function DiaryEditor({ entry, videoId, onClose }: DiaryEditorProps) {
         onSubmit={async (values) => {
           if (!selected) throw new Error("Pick a video to log.");
           await mutate(async (store) => {
-            await saveDiaryLog(store, { videoId: selected, values, ...(entry ? { entryId: entry.id } : {}) });
+            await saveDiaryLog(store, { videoId: selected, values, creditFullLength: true, ...(entry ? { entryId: entry.id } : {}) });
           });
           onClose();
         }}

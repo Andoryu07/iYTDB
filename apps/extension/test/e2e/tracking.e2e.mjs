@@ -98,6 +98,8 @@ assert.equal(afterLog.diary[0].videoId, VIDEO_ID);
 assert.equal(afterLog.diary[0].rating, 4);
 assert.equal(afterLog.diary[0].liked, true);
 assert.equal(afterLog.diary[0].note, "Great one");
+const loggedTotal = afterLog.sessions.filter((x) => x.videoId === VIDEO_ID).reduce((sum, x) => sum + x.watchedSec, 0);
+assert.ok(Math.abs(loggedTotal - 600) <= 2, `logging counts the full length (got ${loggedTotal}s)`);
 if (process.env.SCREENSHOT_DIR) {
   await logBar.getByRole("button", { name: /Logged/ }).click();
   await page.waitForTimeout(300);

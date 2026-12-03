@@ -8,6 +8,7 @@ import {
   parseExport,
   Recorder,
   replaceSnapshot,
+  deleteDiaryLog,
   saveDiaryLog,
 } from "@iytdb/core";
 import { ChannelDetailsFiller, VideoChannelChecker } from "./channel-details";
@@ -98,12 +99,14 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
         videoId: message.info.videoId,
         values: message.values,
         ...(message.entryId ? { entryId: message.entryId } : {}),
+        // Logging means you watched it: count the whole video, whatever tracking caught.
+        creditFullLength: true,
       });
       if (!message.info.channelAvatarUrl) scheduleChannelDetails(5000);
       return entry;
     }
     case "diary:delete":
-      await store.delete("diary", message.id);
+      await deleteDiaryLog(store, message.id);
       return null;
     case "dashboard:open":
       await chrome.tabs.create({ url: chrome.runtime.getURL(`dashboard.html#${message.path}`) });

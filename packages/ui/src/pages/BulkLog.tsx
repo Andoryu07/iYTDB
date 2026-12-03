@@ -1,5 +1,6 @@
 import {
   candidateToInfo,
+  creditFullWatch,
   createDiaryEntry,
   formatTimestamp,
   MetadataWriter,
@@ -65,6 +66,7 @@ export function BulkLog({ title, candidates, defaultLiked = false, onFinished, o
   const [bulkDate, setBulkDate] = useState(today);
   const [saving, setSaving] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [countTime, setCountTime] = useState(false);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -126,6 +128,7 @@ export function BulkLog({ title, candidates, defaultLiked = false, onFinished, o
           if (i % 25 === 0) setSaving({ done: i, total: selected.length });
         }
         await store.putMany("diary", entries);
+        if (countTime) for (const entry of entries) await creditFullWatch(store, entry, now);
       });
       onFinished(selected.length);
     } catch (err) {
@@ -187,6 +190,10 @@ export function BulkLog({ title, candidates, defaultLiked = false, onFinished, o
             Unlike
           </button>
         </div>
+        <label className="row small" title="Adds each video's full length to your watch time on its date">
+          <input type="checkbox" checked={countTime} onChange={(e) => setCountTime(e.target.checked)} />
+          Also count their full length as watch time
+        </label>
       </div>
 
       <div className="toolbar section" style={{ marginTop: 16 }}>

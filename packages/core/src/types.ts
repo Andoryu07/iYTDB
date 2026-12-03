@@ -48,6 +48,8 @@ export interface WatchSession {
   endPositionSec: number;
   /** Free-form label for the device/browser that recorded the session. */
   device?: string;
+  /** "log": added when the video was logged, topping the day up to its full length. */
+  source?: "log";
 }
 
 /** Where the user left off in a video (Netflix-style "continue watching"). */
