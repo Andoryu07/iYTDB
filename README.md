@@ -10,7 +10,10 @@ Everything stays on your device. There is no account and no server.
 ## Features
 
 - **Time watched** – today, this week, this month and all time, with daily and hour-of-day charts
-  and watching streaks. Only time the video is actually playing counts: pauses and ads don't.
+  and watching streaks. Watch time follows where you are in each video: per video and day it is
+  the current position minus where you started that day, so skipping ahead adds time, rewinding
+  takes it away, and reaching the end (or logging the video) counts its full length. Pauses and
+  ads don't count; live streams without a fixed length count real playing time.
 - **Creators** – time spent per creator, share of your total, how many of their videos you've
   watched (tracked or logged in the diary), and a page per creator. While watching, a chip next to
   YouTube's Subscribe button and the toolbar popup show how many videos from that creator you've
@@ -27,7 +30,7 @@ Everything stays on your device. There is no account and no server.
   diary*. iYTDB collects the whole list and opens a review page where you choose which videos to
   log and set their dates, ratings, likes and notes before saving.
 - **History** – one entry per video per day, showing where you are in the video now (it follows
-  skips forward and back) and how long you actually spent, searchable.
+  skips forward and back) and the watch time that counts for it, searchable.
 - **Your data** – export to JSON, import by merging or replacing, demo data to try things out.
 - **Sync** – the app and the extension merge their histories automatically when both are in the
   same browser; between devices, export on one and import (merge) on the other.

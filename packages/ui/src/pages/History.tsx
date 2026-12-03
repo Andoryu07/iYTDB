@@ -31,7 +31,7 @@ export function History() {
         groups.push(g);
       }
       g.entries.push(e);
-      g.total += e.watchedSec;
+      g.total += e.creditedSec;
     }
     return groups;
   }, [entries, limit]);
@@ -100,7 +100,7 @@ export function History() {
                       {!e.finished && duration > 0 && <span className="muted"> / {formatTimestamp(duration)}</span>}
                     </strong>
                     <span className="muted small num">
-                      {e.logged ? "Logged" : `${formatDuration(e.watchedSec)} watched`}
+                      {e.logged ? `Logged · ${formatDuration(e.creditedSec)}` : `${formatDuration(e.creditedSec)} watched`}
                     </span>
                   </div>
                 </li>

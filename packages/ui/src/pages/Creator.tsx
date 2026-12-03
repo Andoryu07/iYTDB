@@ -7,7 +7,7 @@ import { formatDay, plural, relativeTime } from "../format";
 import { Link } from "../router";
 
 export function Creator({ channelId }: { channelId: string }) {
-  const { data, channels, videos, progress } = useSnapshot();
+  const { stats: data, channels, videos, progress } = useSnapshot();
   const channel = channels.get(channelId);
   const sessions = useMemo(() => data.sessions.filter((s) => s.channelId === channelId), [data, channelId]);
   const allStats = useMemo(() => channelStats(data), [data]);
@@ -58,8 +58,8 @@ export function Creator({ channelId }: { channelId: string }) {
 
       <div className="grid tiles">
         <StatTile label="Watch time" value={formatDuration(stat.watchedSec)} />
-        <StatTile label="Videos watched" value={stat.videoCount} hint={`${stat.finishedCount} in your diary`} />
-        <StatTile label="Sessions" value={stat.sessionCount} />
+        <StatTile label="Videos watched" value={stat.videoCount} />
+        <StatTile label="In your diary" value={stat.finishedCount} />
         <StatTile label="First watched" value={<span style={{ fontSize: 18 }}>{formatDay(toDayKey(first))}</span>} hint={relativeTime(first)} />
       </div>
 
@@ -82,7 +82,7 @@ export function Creator({ channelId }: { channelId: string }) {
                 videoId={v.videoId}
                 meta={
                   v.sessionCount > 0
-                    ? `${formatDuration(v.watchedSec)} · ${plural(v.sessionCount, "session")}${loggedVideos.has(v.videoId) ? " · logged" : ""}`
+                    ? `${formatDuration(v.watchedSec)} · ${plural(v.sessionCount, "day")}${loggedVideos.has(v.videoId) ? " · logged" : ""}`
                     : "Logged in diary"
                 }
                 {...(video ? { video } : {})}

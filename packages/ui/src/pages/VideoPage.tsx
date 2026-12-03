@@ -7,7 +7,7 @@ import { formatDateTime, formatDay, plural } from "../format";
 import { Link, navigate } from "../router";
 
 export function VideoPage({ videoId }: { videoId: string }) {
-  const { data, videos, channels, progress, mutate } = useSnapshot();
+  const { data, stats, videos, channels, progress, mutate } = useSnapshot();
   const video = videos.get(videoId);
   const p = progress.get(videoId);
   const sessions = useMemo(() => data.sessions.filter((s) => s.videoId === videoId).sort((a, b) => b.startedAt - a.startedAt), [data, videoId]);
@@ -28,7 +28,8 @@ export function VideoPage({ videoId }: { videoId: string }) {
 
   const channelId = video?.channelId ?? sessions[0]!.channelId;
   const channel = channels.get(channelId);
-  const total = sessions.reduce((sum, s) => sum + s.watchedSec, 0);
+  // Watch time follows the playback position (see withPositionTime).
+  const total = stats.sessions.filter((s) => s.videoId === videoId).reduce((sum, s) => sum + s.watchedSec, 0);
   const canResume = p && !p.completed && p.positionSec > 0;
 
   const clearResume = () => mutate((store) => store.delete("progress", videoId));

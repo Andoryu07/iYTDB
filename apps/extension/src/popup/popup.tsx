@@ -10,6 +10,7 @@ import {
   startOfDay,
   summary,
   videoUrl,
+  withPositionTime,
   type Snapshot,
 } from "@iytdb/core";
 import { applyTheme, plural } from "@iytdb/ui";
@@ -38,8 +39,10 @@ function Popup() {
   if (!data) return <div className="popup empty">Loading…</div>;
 
   const now = Date.now();
-  const s = summary(data, now);
-  const today = channelStats(data, { from: startOfDay(now) }).slice(0, 3);
+  // Watch time follows the playback position, like the dashboard.
+  const stats = withPositionTime(data);
+  const s = summary(stats, now);
+  const today = channelStats(stats, { from: startOfDay(now) }).slice(0, 3);
   const resume = continueWatching(data.progress, data.settings.minResumeSec, 3);
   const videos = new Map(data.videos.map((v) => [v.id, v]));
 

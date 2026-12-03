@@ -10,6 +10,7 @@ import {
   replaceSnapshot,
   deleteDiaryLog,
   saveDiaryLog,
+  withPositionTime,
 } from "@iytdb/core";
 import { ChannelDetailsFiller, VideoChannelChecker } from "./channel-details";
 import { matchesPattern } from "./match-pattern";
@@ -56,8 +57,13 @@ function syncWithApp(data: unknown) {
   return run;
 }
 
+/** All data, with watch time following the playback position (as the dashboard shows it). */
+async function statsView() {
+  return withPositionTime(await loadSnapshot(store));
+}
+
 async function videoContext(videoId: string, pageChannelId?: string): Promise<VideoContext> {
-  const data = await loadSnapshot(store);
+  const data = await statsView();
   const video = data.videos.find((v) => v.id === videoId);
   const channelId = video?.channelId ?? pageChannelId ?? null;
   const channel = channelId ? data.channels.find((c) => c.id === channelId || c.handle === channelId) : undefined;
@@ -72,7 +78,7 @@ async function videoContext(videoId: string, pageChannelId?: string): Promise<Vi
 }
 
 async function channelContext(channelId?: string, handle?: string, name?: string): Promise<ChannelContext> {
-  const data = await loadSnapshot(store);
+  const data = await statsView();
   const lower = handle?.toLowerCase();
   const byName = name ? data.channels.filter((c) => c.name === name) : [];
   const channel =

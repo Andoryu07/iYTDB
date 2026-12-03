@@ -48,3 +48,49 @@ describe("historyEntries", () => {
     expect(onlyLogged).toMatchObject({ logged: true, finished: true, positionSec: 600 });
   });
 });
+
+describe("position-based watch time", () => {
+  const durations = new Map([["v", 1500]]);
+
+  it("counts from where you started to where the video is now", () => {
+    // Watched 0–3:35, skipped ahead, watched 7:05–11:50.
+    const [e] = historyEntries([s("a", at(3, 20, 5), 215, 0, 215), s("b", at(3, 20, 12), 285, 425, 710)], [], durations);
+    expect(e!.creditedSec).toBe(710);
+  });
+
+  it("adds when skipping ahead and subtracts when going back", () => {
+    const base = [s("a", at(3, 20), 300, 0, 300)];
+    const ahead = historyEntries(base, [{ videoId: "v", positionSec: 860, durationSec: 1500, completed: false, updatedAt: at(3, 21) }], durations);
+    expect(ahead[0]!.creditedSec).toBe(860);
+    const back = historyEntries(base, [{ videoId: "v", positionSec: 830, durationSec: 1500, completed: false, updatedAt: at(3, 21) }], durations);
+    expect(back[0]!.creditedSec).toBe(830);
+  });
+
+  it("only counts the part watched that day when resuming", () => {
+    const [e] = historyEntries([s("a", at(4, 9), 150, 710, 860)], [], durations);
+    expect(e!.creditedSec).toBe(150);
+  });
+
+  it("counts the full length once the end is reached or the video is logged", () => {
+    expect(historyEntries([s("a", at(3, 9), 600, 900, 1490)], [], durations)[0]!.creditedSec).toBe(600);
+    const logged = historyEntries([s("a", at(3, 9), 60, 0, 60), s("log-1", at(3, 10), 1440, 0, 1500, { source: "log" })], [], durations);
+    expect(logged[0]!.creditedSec).toBe(1500);
+  });
+
+  it("uses real time when the length is unknown", () => {
+    expect(historyEntries([s("a", at(3, 9), 400, 0, 0)])[0]!.creditedSec).toBe(400);
+  });
+
+  it("builds a statistics view with one session per video per day", async () => {
+    const { withPositionTime } = await import("../src/history");
+    const { totalWatchedSec } = await import("../src/stats");
+    const view = withPositionTime({
+      sessions: [s("a", at(3, 20, 5), 215, 0, 215), s("b", at(3, 20, 12), 285, 425, 710)],
+      progress: [],
+      videos: [{ id: "v", title: "V", channelId: "UCnew", durationSec: 1500, kind: "video", firstSeenAt: 0, updatedAt: 0 }],
+    });
+    expect(view.sessions).toHaveLength(1);
+    expect(view.sessions[0]).toMatchObject({ channelId: "UCnew", watchedSec: 710 });
+    expect(totalWatchedSec(view.sessions)).toBe(710);
+  });
+});

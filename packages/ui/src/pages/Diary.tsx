@@ -16,7 +16,7 @@ const FILTERS: [Filter, string][] = [
 ];
 
 export function Diary() {
-  const { data, videos, channels } = useSnapshot();
+  const { data, stats: watch, videos, channels } = useSnapshot();
   const [editing, setEditing] = useState<DiaryEntry | "new" | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [year, setYear] = useState<string>("all");
@@ -115,7 +115,7 @@ export function Diary() {
             </div>
           </div>
 
-          <ActivityCalendar sessions={data.sessions} diary={data.diary} {...(year === "all" ? {} : { year })} />
+          <ActivityCalendar sessions={watch.sessions} diary={data.diary} {...(year === "all" ? {} : { year })} />
 
           <div className="diary-toolbar">
             <div className="chips" role="group" aria-label="Filter">

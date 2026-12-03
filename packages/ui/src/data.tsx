@@ -1,9 +1,14 @@
-import { indexById, loadSnapshot, type Channel, type Progress, type Snapshot, type Store, type Video } from "@iytdb/core";
+import { indexById, loadSnapshot, withPositionTime, type Channel, type Progress, type Snapshot, type Store, type Video } from "@iytdb/core";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export interface DataContextValue {
   store: Store;
   data: Snapshot | null;
+  /**
+   * The same data with watch time following the playback position (one session
+   * per video per day). Use it for statistics; use `data` for raw sessions.
+   */
+  stats: Snapshot | null;
   error: Error | null;
   videos: Map<string, Video>;
   channels: Map<string, Channel>;
@@ -59,6 +64,7 @@ export function DataProvider({ store, refreshMs = 15_000, children }: DataProvid
     () => ({
       store,
       data,
+      stats: data ? withPositionTime(data) : null,
       error,
       videos: indexById(data?.videos ?? []),
       channels: indexById(data?.channels ?? []),
@@ -79,8 +85,8 @@ export function useData(): DataContextValue {
 }
 
 /** Like useData, but only once the first load has finished. */
-export function useSnapshot(): DataContextValue & { data: Snapshot } {
+export function useSnapshot(): DataContextValue & { data: Snapshot; stats: Snapshot } {
   const ctx = useData();
-  if (!ctx.data) throw new Error("Snapshot not loaded yet");
-  return ctx as DataContextValue & { data: Snapshot };
+  if (!ctx.data || !ctx.stats) throw new Error("Snapshot not loaded yet");
+  return ctx as DataContextValue & { data: Snapshot; stats: Snapshot };
 }

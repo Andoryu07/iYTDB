@@ -22,7 +22,7 @@ function rangeFor(period: Period): TimeRange {
 }
 
 export function Creators() {
-  const { data, channels } = useSnapshot();
+  const { stats: data, channels } = useSnapshot();
   const [sort, setSort] = useState<SortKey>("time");
   const [period, setPeriod] = useState<Period>("all");
   const [query, setQuery] = useState("");

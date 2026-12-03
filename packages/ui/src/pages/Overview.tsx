@@ -7,9 +7,9 @@ import { formatDay, plural } from "../format";
 import { Link } from "../router";
 
 export function Overview() {
-  const { data, videos, channels } = useSnapshot();
-  const s = useMemo(() => summary(data, Date.now()), [data]);
-  const creators = useMemo(() => channelStats(data).slice(0, 5), [data]);
+  const { data, stats, videos, channels } = useSnapshot();
+  const s = useMemo(() => summary(stats, Date.now()), [stats]);
+  const creators = useMemo(() => channelStats(stats).slice(0, 5), [stats]);
   const resume = useMemo(() => continueWatching(data.progress, data.settings.minResumeSec, 4), [data]);
   const recent = useMemo(() => sortDiary(data.diary).slice(0, 5), [data]);
 
@@ -55,7 +55,7 @@ export function Overview() {
       </div>
 
       <div className="section">
-        <DailyChart sessions={data.sessions} />
+        <DailyChart sessions={stats.sessions} />
       </div>
 
       {resume.length > 0 && (
@@ -145,7 +145,7 @@ export function Overview() {
       </div>
 
       <div className="section">
-        <HourChart sessions={data.sessions} />
+        <HourChart sessions={stats.sessions} />
       </div>
     </>
   );
