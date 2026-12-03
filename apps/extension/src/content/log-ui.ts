@@ -127,10 +127,12 @@ export interface LogDialogOptions {
   entry?: DiaryEntry;
   container: ShadowRoot;
   onSaved(entry: DiaryEntry | null): void;
+  /** Offered when editing: start a new entry instead (a rewatch). */
+  onLogAgain?(): void;
 }
 
 /** Opens the "Log this video" dialog. */
-export function openLogDialog({ info, context, entry, container, onSaved }: LogDialogOptions): void {
+export function openLogDialog({ info, context, entry, container, onSaved, onLogAgain }: LogDialogOptions): void {
   const today = toDayKey(Date.now());
   const values: LogValues = {
     watchedOn: entry?.watchedOn ?? today,
@@ -215,6 +217,21 @@ export function openLogDialog({ info, context, entry, container, onSaved }: LogD
       "div",
       { className: "actions" },
       entry && h("button", { type: "button", className: "btn danger", onClick: () => void remove() }, "Delete"),
+      entry &&
+        onLogAgain &&
+        h(
+          "button",
+          {
+            type: "button",
+            className: "btn",
+            title: "Add another diary entry, e.g. for a rewatch",
+            onClick: () => {
+              close();
+              onLogAgain();
+            },
+          },
+          "＋ Log again",
+        ),
       h("div", { className: "right" }, h("button", { type: "button", className: "btn", onClick: close }, "Cancel"), h("button", { type: "submit", className: "btn primary" }, "Save")),
     ),
   );
@@ -255,22 +272,29 @@ export class LogBar {
     // YouTube re-renders the watch page; put the bar back if it gets removed.
     this.timer = setInterval(() => this.place(), 2000);
     void this.refresh();
+    // Stay current when the video is logged elsewhere (popup, dashboard, another tab).
+    chrome.storage.onChanged.addListener(this.onStorage);
   }
+
+  private readonly onStorage = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+    if (area === "local" && changes.diaryChangedAt) void this.refresh();
+  };
 
   destroy(): void {
     clearInterval(this.timer);
+    chrome.storage.onChanged.removeListener(this.onStorage);
     this.host.remove();
   }
 
   /** Opens the dialog (used by the keyboard shortcut and the popup). */
-  open(): void {
+  /** Opens the dialog: edits the latest diary entry if there is one, or adds a new one. */
+  open(asNew = false): void {
     if (!this.context) return;
-    const today = toDayKey(Date.now());
-    const todays = this.context.entries.find((e) => e.watchedOn === today);
+    const latest = asNew ? undefined : this.context.entries[0];
     openLogDialog({
       info: this.info,
       context: this.context,
-      ...(todays ? { entry: todays } : {}),
+      ...(latest ? { entry: latest, onLogAgain: () => this.open(true) } : {}),
       container: this.shadow,
       onSaved: () => void this.refresh(),
     });
@@ -304,14 +328,18 @@ export class LogBar {
   private render(): void {
     const ctx = this.context;
     if (!ctx) return;
-    const today = toDayKey(Date.now());
+    // Logged on any day counts: the video is in your diary.
     const latest = ctx.entries[0];
-    const loggedToday = latest?.watchedOn === today;
     const button = h(
       "button",
-      { type: "button", className: loggedToday ? "pill logged" : "pill", title: "Add this video to your iYTDB diary", onClick: () => this.open() },
-      loggedToday ? "✓ Logged" : "＋ Log",
-      loggedToday && latest?.rating ? h("span", { className: "stars" }, ratingStars(latest.rating)) : null,
+      {
+        type: "button",
+        className: latest ? "pill logged" : "pill",
+        title: latest ? `In your iYTDB diary (${formatDay(latest.watchedOn)}). Click to edit or log again.` : "Add this video to your iYTDB diary",
+        onClick: () => this.open(),
+      },
+      latest ? "✓ Logged" : "＋ Log",
+      latest?.rating ? h("span", { className: "stars" }, ratingStars(latest.rating)) : null,
     );
     const creator = ctx.creator;
     const chip =

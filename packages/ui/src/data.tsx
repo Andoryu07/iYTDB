@@ -25,10 +25,12 @@ export interface DataProviderProps {
   store: Store;
   /** How often to re-read data recorded elsewhere (e.g. by the extension), ms. */
   refreshMs?: number;
+  /** Called after every change made through mutate(), e.g. to notify other tabs. */
+  onChange?(): void;
   children: ReactNode;
 }
 
-export function DataProvider({ store, refreshMs = 15_000, children }: DataProviderProps) {
+export function DataProvider({ store, refreshMs = 15_000, onChange, children }: DataProviderProps) {
   const [data, setData] = useState<Snapshot | null>(null);
   const [error, setError] = useState<Error | null>(null);
 
@@ -44,9 +46,10 @@ export function DataProvider({ store, refreshMs = 15_000, children }: DataProvid
   const mutate = useCallback(
     async (change: (store: Store) => Promise<void>) => {
       await change(store);
+      onChange?.();
       await reload();
     },
-    [store, reload],
+    [store, reload, onChange],
   );
 
   useEffect(() => {

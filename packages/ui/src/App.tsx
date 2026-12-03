@@ -25,6 +25,8 @@ export interface DashboardProps {
   services?: ReactNode;
   /** Pages only one host provides (e.g. the extension's import review). */
   extraRoutes?: Route[];
+  /** Called after the dashboard changes data (e.g. to refresh YouTube tabs). */
+  onDataChanged?(): void;
 }
 
 const NAV = [
@@ -74,10 +76,10 @@ function Content({ settingsExtra, extraRoutes = [] }: { settingsExtra?: ReactNod
   return <Router routes={routes} fallback={<Empty title="Page not found" />} />;
 }
 
-export function Dashboard({ store, logoSrc, settingsExtra, services, extraRoutes }: DashboardProps) {
+export function Dashboard({ store, logoSrc, settingsExtra, services, extraRoutes, onDataChanged }: DashboardProps) {
   useEffect(() => applyTheme(), []);
   return (
-    <DataProvider store={store}>
+    <DataProvider store={store} {...(onDataChanged ? { onChange: onDataChanged } : {})}>
       {services}
       <div className="iytdb">
         <div className="shell">
