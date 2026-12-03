@@ -12,11 +12,17 @@ Everything stays on your device. There is no account and no server.
 - **Time watched** – today, this week, this month and all time, with daily and hour-of-day charts
   and watching streaks. Only time the video is actually playing counts: pauses and ads don't.
 - **Creators** – time spent per creator, share of your total, how many of their videos you've
-  watched and finished, and a page per creator.
+  watched (tracked or logged in the diary), and a page per creator. While watching, a chip next to
+  YouTube's like button and the toolbar popup show how many videos from that creator you've seen.
 - **Continue watching** – iYTDB remembers where you left off and, when you reopen a video, offers
   to resume (or resumes automatically, with a "Start over" option). A link with `?t=` always wins.
 - **Diary** – finished videos are logged automatically, once per day, with rewatches detected.
-  Rate them with half stars, like them, add notes, or log watches by hand.
+  Rate them with half stars, like them and add notes.
+- **Log from anywhere** – a *Log* button on YouTube watch pages and a *Now watching* card in the
+  toolbar popup add the current video to the diary (date, rating, like, rewatch, notes).
+- **Bulk-add liked videos** – on your *Liked videos* page (or any playlist) click *Add to iYTDB
+  diary*. iYTDB collects the whole list and opens a review page where you choose which videos to
+  log and set their dates, ratings, likes and notes before saving.
 - **History** – every watch session, grouped by day, searchable.
 - **Your data** – export to JSON, import by merging or replacing, demo data to try things out.
 - **Sync** – the app and the extension merge their histories automatically when both are in the
@@ -63,8 +69,10 @@ This produces:
 - **Firefox for Android**: install the signed add-on, or test with
   [`web-ext run -t firefox-android`](https://extensionworkshop.com/documentation/develop/developing-extensions-for-firefox-for-android/).
 
-Then play any video on youtube.com (or m.youtube.com). Click the toolbar icon for today's stats,
-or open the dashboard from there.
+Then play any video on youtube.com (or m.youtube.com). Click the toolbar icon for today's stats
+and the video you're watching, or open the dashboard from there. To bring in videos you watched
+before installing iYTDB, open https://www.youtube.com/playlist?list=LL and click
+*Add liked videos to iYTDB diary*.
 
 ### Run the app
 
@@ -89,9 +97,10 @@ npm run typecheck    # TypeScript across all packages
 npm run test:e2e     # end-to-end checks in Chromium (needs Playwright with its Chromium installed)
 ```
 
-The end-to-end checks load the built extension into Chromium against a mocked YouTube watch page,
-play it and verify what was recorded, that the resume prompt appears, and that the app and the
-extension sync with each other.
+The end-to-end checks load the built extension into Chromium against mocked YouTube pages. They
+play a video and verify what was recorded (including the creator's profile picture), log it from
+the watch page and from the popup, check the resume prompt, bulk-add a liked videos playlist
+through the review page, and check that the app and the extension sync with each other.
 
 Useful scripts in `apps/extension`:
 
@@ -111,6 +120,8 @@ npm run icons -w @iytdb/extension     # regenerate the icons for the extension a
 3. Every 10 seconds, on pause and when the tab is hidden or closed, the session and the current
    position go to the background, where the `Recorder` stores them in IndexedDB, keeps the resume
    point and logs finished videos in the diary.
+4. Creators missing a profile picture (or only known by their @handle, e.g. from a playlist) are
+   looked up on their channel page by the background now and then.
 
 ## Roadmap
 
