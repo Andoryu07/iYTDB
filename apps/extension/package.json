@@ -1,0 +1,20 @@
+{
+  "name": "@iytdb/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs --browser=chrome && node scripts/build.mjs --browser=firefox",
+    "build:chrome": "node scripts/build.mjs --browser=chrome",
+    "build:firefox": "node scripts/build.mjs --browser=firefox",
+    "watch": "node scripts/build.mjs --browser=chrome --watch",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "@iytdb/core": "*"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.9",
+    "esbuild": "^0.28.2"
+  }
+}

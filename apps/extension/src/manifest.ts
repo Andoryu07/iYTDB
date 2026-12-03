@@ -1,0 +1,29 @@
+export type TargetBrowser = "chrome" | "firefox";
+
+const YOUTUBE_MATCHES = ["https://www.youtube.com/*", "https://m.youtube.com/*"];
+
+/** Builds the Manifest V3 file for the given browser. */
+export function buildManifest(browser: TargetBrowser, version: string): Record<string, unknown> {
+  const icons = { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" };
+  const manifest: Record<string, unknown> = {
+    manifest_version: 3,
+    name: "iYTDB – YouTube watch tracker",
+    short_name: "iYTDB",
+    version,
+    description: "Tracks the YouTube videos you watch: time spent, favourite creators, resume points and a watch diary.",
+    icons,
+    permissions: ["storage", "unlimitedStorage"],
+    host_permissions: YOUTUBE_MATCHES,
+  };
+
+  if (browser === "chrome") {
+    manifest.background = { service_worker: "background.js" };
+  } else {
+    manifest.background = { scripts: ["background.js"] };
+    manifest.browser_specific_settings = {
+      gecko: { id: "iytdb@andoryu07.github.io", strict_min_version: "128.0" },
+      gecko_android: { strict_min_version: "128.0" },
+    };
+  }
+  return manifest;
+}
