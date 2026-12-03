@@ -71,5 +71,29 @@ assert.equal(data.sessions.length, 1);
 assert.ok(data.sessions[0].watchedSec >= 8, "watched time recorded");
 assert.ok(data.progress[0].positionSec >= 8, "resume position recorded");
 
+// Resume prompt: seed a saved position for another video, then open it.
+const RESUME_ID = "e2eVideo002";
+await worker.evaluate(async (videoId) => {
+  const db = await new Promise((res) => {
+    const r = indexedDB.open("iytdb");
+    r.onsuccess = () => res(r.result);
+  });
+  await new Promise((res) => {
+    const tx = db.transaction("progress", "readwrite");
+    tx.objectStore("progress").put({ videoId, positionSec: 125, durationSec: 600, completed: false, updatedAt: Date.now() });
+    tx.oncomplete = res;
+  });
+  db.close();
+}, RESUME_ID);
+await page.goto(`https://www.youtube.com/watch?v=${RESUME_ID}`);
+await page.waitForSelector("#movie_player [data-iytdb=toast]", { state: "attached", timeout: 10_000 });
+console.log("Resume prompt shown");
+if (process.env.SCREENSHOT) await page.locator("#movie_player").screenshot({ path: process.env.SCREENSHOT });
+
+// An explicit ?t= start must not trigger the prompt.
+await page.goto(`https://www.youtube.com/watch?v=${RESUME_ID}&t=30`);
+await page.waitForTimeout(4000);
+assert.equal(await page.locator("[data-iytdb=toast]").count(), 0, "no prompt with ?t=");
+
 await context.close();
 console.log(`OK (extension ${extensionId})`);

@@ -3,7 +3,7 @@
 export function fakeWatchPage({ videoId, title = "Fake video", channelId = "UCfakechannel000000000", author = "Fake Creator", lengthSeconds = 600 }) {
   return `<!doctype html><html><head><title>${title} - YouTube</title></head><body>
 <ytd-app>
-  <div id="movie_player" class="html5-video-player">
+  <div id="movie_player" class="html5-video-player" style="position:relative;width:640px;height:360px">
     <video class="html5-main-video" muted playsinline></video>
   </div>
   <ytd-watch-metadata>
