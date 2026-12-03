@@ -1,0 +1,67 @@
+import type { Store } from "@iytdb/core";
+import type { ReactNode } from "react";
+import { BookIcon, ClockIcon, GearIcon, HomeIcon, PlayIcon, UsersIcon } from "./components/icons";
+import { Empty } from "./components/common";
+import { DataProvider, useData } from "./data";
+import { Overview } from "./pages/Overview";
+import { Router, useHashPath, type Route } from "./router";
+
+export interface DashboardProps {
+  store: Store;
+  /** Logo shown in the sidebar. */
+  logoSrc?: string;
+  /** Extra content for the settings page (e.g. app specific options). */
+  settingsExtra?: ReactNode;
+}
+
+const NAV = [
+  { to: "/", label: "Overview", icon: <HomeIcon /> },
+  { to: "/continue", label: "Continue", icon: <PlayIcon /> },
+  { to: "/creators", label: "Creators", icon: <UsersIcon /> },
+  { to: "/history", label: "History", icon: <ClockIcon /> },
+  { to: "/diary", label: "Diary", icon: <BookIcon /> },
+  { to: "/settings", label: "Settings", icon: <GearIcon /> },
+];
+
+export const routes: Route[] = [{ path: "/", render: () => <Overview /> }];
+
+function Nav({ logoSrc }: { logoSrc?: string | undefined }) {
+  const path = useHashPath();
+  const active = (to: string) => (to === "/" ? path === "/" : path === to || path.startsWith(`${to}/`));
+  return (
+    <nav className="nav" aria-label="Main">
+      <div className="brand">
+        {logoSrc && <img src={logoSrc} alt="" />}
+        iYTDB
+      </div>
+      {NAV.map((item) => (
+        <a key={item.to} href={`#${item.to}`} className={active(item.to) ? "active" : undefined} aria-current={active(item.to) ? "page" : undefined}>
+          {item.icon}
+          {item.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+function Content() {
+  const { data, error } = useData();
+  if (error) return <Empty title="Could not load your data">{error.message}</Empty>;
+  if (!data) return <div className="empty">Loading…</div>;
+  return <Router routes={routes} fallback={<Empty title="Page not found" />} />;
+}
+
+export function Dashboard({ store, logoSrc }: DashboardProps) {
+  return (
+    <DataProvider store={store}>
+      <div className="iytdb">
+        <div className="shell">
+          <Nav logoSrc={logoSrc} />
+          <main className="main">
+            <Content />
+          </main>
+        </div>
+      </div>
+    </DataProvider>
+  );
+}

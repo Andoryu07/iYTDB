@@ -1,0 +1,143 @@
+import { channelStats, continueWatching, formatDuration, formatTimestamp, ratingStars, sortDiary, summary } from "@iytdb/core";
+import { useMemo } from "react";
+import { Avatar, ChannelLink, Empty, StatTile, VideoCard, VideoLink } from "../components/common";
+import { useSnapshot } from "../data";
+import { formatDay, plural } from "../format";
+import { Link } from "../router";
+
+export function Overview() {
+  const { data, videos, channels } = useSnapshot();
+  const s = useMemo(() => summary(data, Date.now()), [data]);
+  const creators = useMemo(() => channelStats(data).slice(0, 5), [data]);
+  const resume = useMemo(() => continueWatching(data.progress, data.settings.minResumeSec, 4), [data]);
+  const recent = useMemo(() => sortDiary(data.diary).slice(0, 5), [data]);
+
+  if (data.sessions.length === 0) {
+    return (
+      <>
+        <div className="page-header">
+          <h1>Overview</h1>
+        </div>
+        <div className="card">
+          <Empty title="Nothing watched yet">
+            Watch something on YouTube with the iYTDB extension installed, or import an export in{" "}
+            <Link to="/settings" style={{ color: "var(--accent)" }}>
+              Settings
+            </Link>
+            .
+          </Empty>
+        </div>
+      </>
+    );
+  }
+
+  const topTime = creators[0]?.watchedSec ?? 1;
+
+  return (
+    <>
+      <div className="page-header">
+        <div>
+          <h1>Overview</h1>
+          <p>
+            {formatDuration(s.allTimeSec)} watched across {plural(s.videoCount, "video")} from {plural(s.channelCount, "creator")}.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid tiles">
+        <StatTile label="Today" value={formatDuration(s.todaySec)} />
+        <StatTile label="This week" value={formatDuration(s.weekSec)} />
+        <StatTile label="This month" value={formatDuration(s.monthSec)} />
+        <StatTile label="All time" value={formatDuration(s.allTimeSec)} hint={`≈ ${formatDuration(s.dailyAverageSec)} a day`} />
+        <StatTile label="Videos" value={s.videoCount.toLocaleString()} hint={`${s.finishedCount.toLocaleString()} finished`} />
+        <StatTile label="Streak" value={plural(s.streaks.current, "day")} hint={`Longest: ${plural(s.streaks.longest, "day")}`} />
+      </div>
+
+      {resume.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <h2>Continue watching</h2>
+            <Link to="/continue">See all</Link>
+          </div>
+          <div className="grid videos">
+            {resume.map((p) => {
+              const video = videos.get(p.videoId);
+              const channel = video ? channels.get(video.channelId) : undefined;
+              return (
+                <VideoCard
+                  key={p.videoId}
+                  videoId={p.videoId}
+                  progress={p}
+                  meta={`Left off at ${formatTimestamp(p.positionSec)}`}
+                  {...(video ? { video } : {})}
+                  {...(channel ? { channel } : {})}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <div className="grid two section">
+        <section className="card">
+          <div className="section-head" style={{ padding: "14px 16px 0" }}>
+            <h2>Top creators</h2>
+            <Link to="/creators">All creators</Link>
+          </div>
+          <ul className="list">
+            {creators.map((c) => (
+              <li key={c.channelId}>
+                <ChannelLink channelId={c.channelId} className="row">
+                  <Avatar channelId={c.channelId} {...(channels.get(c.channelId) ? { channel: channels.get(c.channelId)! } : {})} />
+                  <div className="stack" style={{ flex: 1 }}>
+                    <div className="row" style={{ justifyContent: "space-between" }}>
+                      <span className="ellipsis" style={{ fontWeight: 600 }}>
+                        {c.name}
+                      </span>
+                      <span className="num muted">{formatDuration(c.watchedSec)}</span>
+                    </div>
+                    <div className="share" aria-hidden>
+                      <span style={{ width: `${(c.watchedSec / topTime) * 100}%` }} />
+                    </div>
+                    <span className="muted small">{plural(c.videoCount, "video")} watched</span>
+                  </div>
+                </ChannelLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="card">
+          <div className="section-head" style={{ padding: "14px 16px 0" }}>
+            <h2>Recently logged</h2>
+            <Link to="/diary">Diary</Link>
+          </div>
+          {recent.length === 0 ? (
+            <Empty title="No diary entries yet">Finished videos are logged here automatically.</Empty>
+          ) : (
+            <ul className="list">
+              {recent.map((e) => {
+                const video = videos.get(e.videoId);
+                return (
+                  <li key={e.id} className="row">
+                    <span className="muted small num" style={{ width: 56, flex: "none" }}>
+                      {formatDay(e.watchedOn, { day: "numeric", month: "short" })}
+                    </span>
+                    <VideoLink videoId={e.videoId} className="ellipsis">
+                      {video?.title ?? e.videoId}
+                    </VideoLink>
+                    {e.rating && (
+                      <span className="stars" style={{ marginLeft: "auto" }} aria-label={`${e.rating} stars`}>
+                        {ratingStars(e.rating)}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
