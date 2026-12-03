@@ -9,7 +9,7 @@ import { sendToBackground, type VideoContext } from "../messages";
 const STYLE = `
 :host { all: initial; }
 * { box-sizing: border-box; font-family: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif; }
-.bar { display: inline-flex; align-items: center; gap: 8px; margin: 0 8px; flex-wrap: wrap; }
+.bar { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 0 12px; flex-wrap: nowrap; }
 .floating { position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; margin: 0; }
 button { font: inherit; cursor: pointer; }
 .pill {
@@ -231,7 +231,10 @@ export function openLogDialog({ info, context, entry, container, onSaved }: LogD
   dateInput.focus();
 }
 
-const ANCHORS = ["ytd-watch-metadata #top-row #actions", "ytd-watch-metadata #actions", "ytm-slim-video-action-bar-renderer"];
+/** Where to put the bar: right after the Subscribe button, so it lines up with it. */
+const AFTER = ["ytd-watch-metadata #owner #subscribe-button", "ytd-watch-metadata #owner ytd-subscribe-button-renderer", "#owner #subscribe-button"];
+/** Fallbacks: just before these elements. */
+const BEFORE = ["ytd-watch-metadata #top-row #actions", "ytd-watch-metadata #actions", "ytm-slim-video-action-bar-renderer"];
 
 /** Mounts the Log button and creator chip for the video being watched. */
 export class LogBar {
@@ -274,11 +277,15 @@ export class LogBar {
   }
 
   private place(): void {
-    this.host.style.cssText = palette();
-    const anchor = ANCHORS.map((sel) => document.querySelector(sel)).find(Boolean);
-    if (anchor?.parentElement) {
+    this.host.style.cssText = `${palette()}display:flex;align-items:center;align-self:center;flex:none;`;
+    const after = AFTER.map((sel) => document.querySelector(sel)).find(Boolean);
+    const before = BEFORE.map((sel) => document.querySelector(sel)).find(Boolean);
+    if (after?.parentElement) {
       this.bar.classList.remove("floating");
-      if (this.host.nextElementSibling !== anchor) anchor.parentElement.insertBefore(this.host, anchor);
+      if (this.host.previousElementSibling !== after) after.after(this.host);
+    } else if (before?.parentElement) {
+      this.bar.classList.remove("floating");
+      if (this.host.nextElementSibling !== before) before.parentElement.insertBefore(this.host, before);
     } else if (!this.host.isConnected || this.host.parentElement !== document.body) {
       this.bar.classList.add("floating");
       document.body.append(this.host);

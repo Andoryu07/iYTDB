@@ -8,8 +8,11 @@ export function fakeWatchPage({ videoId, title = "Fake video", channelId = "UCfa
   </div>
   <ytd-watch-metadata>
     <h1>${title}</h1>
-    <div id="top-row">
-      <ytd-video-owner-renderer><ytd-channel-name><a href="/@fakecreator">${author}</a></ytd-channel-name></ytd-video-owner-renderer>
+    <div id="top-row" style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div id="owner" style="display:flex;align-items:center">
+        <ytd-video-owner-renderer><ytd-channel-name><a href="/@fakecreator">${author}</a></ytd-channel-name></ytd-video-owner-renderer>
+        <div id="subscribe-button"><button style="height:36px">Subscribe</button></div>
+      </div>
       <div id="actions"><button>Like</button><button>Share</button></div>
     </div>
   </ytd-watch-metadata>

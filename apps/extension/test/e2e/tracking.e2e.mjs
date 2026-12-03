@@ -76,7 +76,14 @@ assert.ok(data.sessions[0].watchedSec >= 8, "watched time recorded");
 assert.ok(data.progress[0].positionSec >= 8, "resume position recorded");
 
 // Log the video from the watch page.
-const logBar = page.locator("#top-row [data-iytdb=log-bar]");
+const logBar = page.locator("#owner #subscribe-button + [data-iytdb=log-bar]");
+await logBar.waitFor();
+{
+  // Vertically centred with the Subscribe button.
+  const sub = await page.locator("#subscribe-button button").boundingBox();
+  const log = await logBar.getByRole("button", { name: "＋ Log" }).boundingBox();
+  assert.ok(Math.abs(sub.y + sub.height / 2 - (log.y + log.height / 2)) <= 2, "Log button lines up with Subscribe");
+}
 await logBar.getByRole("button", { name: "＋ Log" }).click();
 await logBar.getByRole("button", { name: "4 stars" }).click();
 await logBar.getByRole("button", { name: "♡ Like" }).click();
