@@ -1,4 +1,4 @@
-import { formatDuration, formatTimestamp, toDayKey, type WatchSession } from "@iytdb/core";
+import { formatDuration, formatTimestamp, historyEntries, type HistoryEntry } from "@iytdb/core";
 import { useMemo, useState } from "react";
 import { ChannelLink, Empty, Thumbnail, VideoLink } from "../components/common";
 import { useSnapshot } from "../data";
@@ -11,39 +11,37 @@ export function History() {
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(PAGE);
 
-  const sessions = useMemo(() => {
+  const entries = useMemo(() => {
+    const durations = new Map(data.videos.map((v) => [v.id, v.durationSec]));
     const q = query.trim().toLowerCase();
-    return [...data.sessions]
-      .filter((s) => {
-        if (!q) return true;
-        const v = videos.get(s.videoId);
-        const c = channels.get(s.channelId);
-        return (v?.title ?? "").toLowerCase().includes(q) || (c?.name ?? "").toLowerCase().includes(q);
-      })
-      .sort((a, b) => b.startedAt - a.startedAt);
+    return historyEntries(data.sessions, data.progress, durations).filter((e) => {
+      if (!q) return true;
+      const v = videos.get(e.videoId);
+      const c = channels.get(v?.channelId ?? e.channelId);
+      return (v?.title ?? "").toLowerCase().includes(q) || (c?.name ?? "").toLowerCase().includes(q);
+    });
   }, [data, query, videos, channels]);
 
   const days = useMemo(() => {
-    const groups: { day: string; sessions: WatchSession[]; total: number }[] = [];
-    for (const s of sessions.slice(0, limit)) {
-      const day = toDayKey(s.startedAt);
+    const groups: { day: string; entries: HistoryEntry[]; total: number }[] = [];
+    for (const e of entries.slice(0, limit)) {
       let g = groups[groups.length - 1];
-      if (!g || g.day !== day) {
-        g = { day, sessions: [], total: 0 };
+      if (!g || g.day !== e.day) {
+        g = { day: e.day, entries: [], total: 0 };
         groups.push(g);
       }
-      g.sessions.push(s);
-      g.total += s.watchedSec;
+      g.entries.push(e);
+      g.total += e.watchedSec;
     }
     return groups;
-  }, [sessions, limit]);
+  }, [entries, limit]);
 
   return (
     <>
       <div className="page-header">
         <div>
           <h1>History</h1>
-          <p>Every time you watched something, newest first.</p>
+          <p>What you watched each day. Each video shows where you are in it now.</p>
         </div>
       </div>
       <div className="toolbar">
@@ -66,43 +64,52 @@ export function History() {
         </div>
       )}
       {days.map((g) => (
-        <section key={g.day} className="section" style={{ marginTop: 18 }}>
-          <div className="section-head">
-            <h2>{formatDay(g.day, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h2>
-            <span className="muted small num">{formatDuration(g.total)}</span>
-          </div>
-          <div className="card">
-            <ul className="list">
-              {g.sessions.map((s) => {
-                const video = videos.get(s.videoId);
-                return (
-                  <li key={s.id} className="row history-row">
-                    <span className="muted small num time">{new Date(s.startedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
-                    <VideoLink videoId={s.videoId} className="mini-thumb">
-                      <Thumbnail videoId={s.videoId} showDuration={false} {...(video ? { video } : {})} />
+        <section key={g.day} className="history-day">
+          <h2 className="month-title">
+            <span>{formatDay(g.day, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
+            <span className="count num">{formatDuration(g.total)}</span>
+          </h2>
+          <ul className="list">
+            {g.entries.map((e) => {
+              const video = videos.get(e.videoId);
+              const channelId = video?.channelId ?? e.channelId;
+              const duration = video?.durationSec ?? 0;
+              const fraction = duration > 0 ? Math.min(1, e.positionSec / duration) : 0;
+              return (
+                <li key={e.key} className="row history-row">
+                  <span className="muted small num time">{new Date(e.lastEndedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
+                  <VideoLink videoId={e.videoId} className="mini-thumb">
+                    <Thumbnail videoId={e.videoId} showDuration={false} {...(video ? { video } : {})} />
+                  </VideoLink>
+                  <div className="stack" style={{ flex: 1 }}>
+                    <VideoLink videoId={e.videoId} className="ellipsis">
+                      <span style={{ fontWeight: 650 }}>{video?.title ?? e.videoId}</span>
                     </VideoLink>
-                    <div className="stack" style={{ flex: 1 }}>
-                      <VideoLink videoId={s.videoId} className="ellipsis">
-                        <span style={{ fontWeight: 550 }}>{video?.title ?? s.videoId}</span>
-                      </VideoLink>
-                      <ChannelLink channelId={s.channelId} className="muted small ellipsis">
-                        {channels.get(s.channelId)?.name ?? s.channelId}
-                      </ChannelLink>
-                    </div>
-                    <div className="stack" style={{ alignItems: "end", flex: "none" }}>
-                      <span className="num">{formatDuration(s.watchedSec)}</span>
-                      <span className="muted small num">
-                        {formatTimestamp(s.startPositionSec)} → {formatTimestamp(s.endPositionSec)}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                    <ChannelLink channelId={channelId} className="muted small ellipsis">
+                      {channels.get(channelId)?.name ?? channelId}
+                    </ChannelLink>
+                    {duration > 0 && (
+                      <div className="history-progress" aria-hidden>
+                        <span style={{ width: `${fraction * 100}%` }} />
+                      </div>
+                    )}
+                  </div>
+                  <div className="stack history-where">
+                    <strong className="num">
+                      {e.finished ? "Finished" : formatTimestamp(e.positionSec)}
+                      {!e.finished && duration > 0 && <span className="muted"> / {formatTimestamp(duration)}</span>}
+                    </strong>
+                    <span className="muted small num">
+                      {e.logged ? "Logged" : `${formatDuration(e.watchedSec)} watched`}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       ))}
-      {sessions.length > limit && (
+      {entries.length > limit && (
         <div style={{ textAlign: "center", marginTop: 20 }}>
           <button type="button" className="btn" onClick={() => setLimit((l) => l + PAGE)}>
             Show more

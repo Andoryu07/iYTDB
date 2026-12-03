@@ -19,6 +19,7 @@ describe("formatDuration", () => {
   it("uses the largest sensible units", () => {
     expect(formatDuration(45)).toBe("45s");
     expect(formatDuration(60)).toBe("1m");
+    expect(formatDuration(285)).toBe("4m 45s");
     expect(formatDuration(3720)).toBe("1h 2m");
     expect(formatDuration(7200)).toBe("2h");
     expect(formatDuration(90000)).toBe("1d 1h");

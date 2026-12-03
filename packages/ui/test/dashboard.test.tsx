@@ -79,7 +79,13 @@ describe("history and video pages", () => {
   it("groups sessions by day and opens a video", async () => {
     const { container, store } = await mount(true);
     await goTo("/history");
-    expect(container.querySelectorAll(".history-row").length).toBeGreaterThan(10);
+    const rows = container.querySelectorAll(".history-row");
+    expect(rows.length).toBeGreaterThan(10);
+    // One entry per video per day.
+    const keys = [...container.querySelectorAll(".history-day")].flatMap((day) =>
+      [...day.querySelectorAll(".history-row a.ellipsis[href^=\"#/videos/\"]")].map((a) => `${day.querySelector(".month-title")!.textContent}|${a.getAttribute("href")}`),
+    );
+    expect(new Set(keys).size).toBe(keys.length);
     const [session] = await store.getAll("sessions");
     await goTo(`/videos/${session!.videoId}`);
     expect(container.textContent).toContain("Watch sessions");

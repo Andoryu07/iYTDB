@@ -11,16 +11,20 @@ export function formatTimestamp(totalSec: number): string {
   return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
 
-/** Human readable duration: 45 -> "45s", 3720 -> "1h 2m", 90000 -> "1d 1h". */
+/**
+ * Human readable duration: 45 -> "45s", 285 -> "4m 45s", 3720 -> "1h 2m", 90000 -> "1d 1h".
+ * Seconds are shown below an hour so short watches aren't rounded away.
+ */
 export function formatDuration(totalSec: number): string {
   const s = Math.max(0, Math.round(totalSec));
   if (s < 60) return `${s}s`;
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
   if (d > 0) return h > 0 ? `${d}d ${h}h` : `${d}d`;
   if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
-  return `${m}m`;
+  return sec > 0 ? `${m}m ${sec}s` : `${m}m`;
 }
 
 /** Local calendar day for a timestamp, YYYY-MM-DD. */

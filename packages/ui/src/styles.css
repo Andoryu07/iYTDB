@@ -257,3 +257,10 @@
 .bulk-fields .input[type="date"] { width: 150px; }
 .bulk-note { width: 160px; }
 @media (max-width: 800px) { .bulk-bar { top: 0; } .bulk-fields { width: 100%; } .bulk-note { flex: 1; } }
+
+.history-day { margin-top: 18px; }
+.month-title { display: flex; justify-content: space-between; align-items: center; margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.08em; }
+.history-day .list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.history-progress { height: 3px; background: var(--surface-2); margin-top: 6px; max-width: 320px; }
+.history-progress > span { display: block; height: 100%; background: var(--highlight); }
+.history-where { align-items: flex-end; flex: none; text-align: right; }
