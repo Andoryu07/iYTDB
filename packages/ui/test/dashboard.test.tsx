@@ -74,3 +74,28 @@ describe("creators", () => {
     expect(container.textContent).toContain("Videos you watched");
   });
 });
+
+describe("history and video pages", () => {
+  it("groups sessions by day and opens a video", async () => {
+    const { container, store } = await mount(true);
+    await goTo("/history");
+    expect(container.querySelectorAll(".history-row").length).toBeGreaterThan(10);
+    const [session] = await store.getAll("sessions");
+    await goTo(`/videos/${session!.videoId}`);
+    expect(container.textContent).toContain("Watch sessions");
+    expect(container.textContent).toContain("Watch");
+  });
+
+  it("forgets a resume point", async () => {
+    const { container, store } = await mount(true);
+    const unfinished = (await store.getAll("progress")).find((p) => !p.completed && p.positionSec > 0)!;
+    await goTo(`/videos/${unfinished.videoId}`);
+    const btn = [...container.querySelectorAll("button")].find((b) => b.textContent === "Forget resume point")!;
+    const { act } = await import("react");
+    await act(async () => {
+      btn.click();
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(await store.get("progress", unfinished.videoId)).toBeUndefined();
+  });
+});

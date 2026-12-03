@@ -195,3 +195,12 @@
 .chart-card .section-head { margin-bottom: 18px; }
 
 .creator-row .rank { width: 24px; text-align: right; flex: none; }
+
+.history-row .time { width: 44px; flex: none; }
+.mini-thumb { width: 96px; flex: none; }
+.mini-thumb .thumb { border-radius: 6px; }
+.video-hero { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+@media (max-width: 560px) {
+  .history-row .time { display: none; }
+  .mini-thumb { width: 72px; }
+}

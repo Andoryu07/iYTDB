@@ -5,7 +5,9 @@ import { Empty } from "./components/common";
 import { DataProvider, useData } from "./data";
 import { Creator } from "./pages/Creator";
 import { Creators } from "./pages/Creators";
+import { History } from "./pages/History";
 import { Overview } from "./pages/Overview";
+import { VideoPage } from "./pages/VideoPage";
 import { Router, useHashPath, type Route } from "./router";
 
 export interface DashboardProps {
@@ -29,6 +31,8 @@ export const routes: Route[] = [
   { path: "/", render: () => <Overview /> },
   { path: "/creators", render: () => <Creators /> },
   { path: "/creators/:id", render: ({ id }) => <Creator channelId={id!} /> },
+  { path: "/history", render: () => <History /> },
+  { path: "/videos/:id", render: ({ id }) => <VideoPage videoId={id!} /> },
 ];
 
 function Nav({ logoSrc }: { logoSrc?: string | undefined }) {
