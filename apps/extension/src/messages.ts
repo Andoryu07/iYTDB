@@ -22,7 +22,7 @@ export type ContentMessage =
   | { type: "dashboard:open"; path: string }
   | { type: "import:stage"; source: ImportSource; items: VideoCandidate[] }
   | { type: "channels:fill" }
-  | { type: "channel:context"; channelId?: string; handle?: string }
+  | { type: "channel:context"; channelId?: string; handle?: string; name?: string }
   | { type: "app:sync"; data: ExportFile };
 
 export interface OpenVideoResponse {

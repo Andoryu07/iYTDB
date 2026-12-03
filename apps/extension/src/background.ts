@@ -71,12 +71,18 @@ async function videoContext(videoId: string, pageChannelId?: string): Promise<Vi
   };
 }
 
-async function channelContext(channelId?: string, handle?: string): Promise<ChannelContext> {
+async function channelContext(channelId?: string, handle?: string, name?: string): Promise<ChannelContext> {
   const data = await loadSnapshot(store);
   const lower = handle?.toLowerCase();
-  const channel = data.channels.find(
-    (c) => (channelId && c.id === channelId) || (lower && (c.handle?.toLowerCase() === lower || c.id.toLowerCase() === lower)),
-  );
+  const byName = name ? data.channels.filter((c) => c.name === name) : [];
+  const channel =
+    (channelId ? data.channels.find((c) => c.id === channelId) : undefined) ??
+    (lower ? data.channels.find((c) => c.handle?.toLowerCase() === lower || c.id.toLowerCase() === lower) : undefined) ??
+    (byName.length === 1 ? byName[0] : undefined);
+  // Remember the handle so later lookups (and the oEmbed check) can match on it.
+  if (channel && handle && !channel.handle && !channel.id.startsWith("@")) {
+    await store.put("channels", { ...channel, handle });
+  }
   const stat = channel ? channelStats(data).find((s) => s.channelId === channel.id) : undefined;
   return { channelId: channel?.id ?? null, name: channel?.name ?? null, videoCount: stat?.videoCount ?? 0, watchedSec: stat?.watchedSec ?? 0 };
 }
@@ -128,7 +134,7 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
       return null;
     }
     case "channel:context":
-      return channelContext(message.channelId, message.handle);
+      return channelContext(message.channelId, message.handle, message.name);
     case "channels:fill":
       scheduleChannelDetails(2000);
       return null;

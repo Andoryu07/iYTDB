@@ -39,3 +39,17 @@ describe("readChannelPage", () => {
     expect(readChannelPage()).toMatchObject({ name: "Maker", videoCount: 56 });
   });
 });
+
+describe("readChannelPage with large page data", () => {
+  it("finds the channel id even when the metadata is buried among many other nodes", () => {
+    document.body.innerHTML = `<ytd-browse></ytd-browse>`;
+    const filler = Array.from({ length: 400 }, (_, i) => ({ item: { id: i, nested: { more: { text: "x" } } } }));
+    (document.querySelector("ytd-browse") as unknown as { data: unknown }).data = {
+      contents: { items: filler },
+      header: { text: { content: "66 videos" } },
+      metadata: { channelMetadataRenderer: { externalId: "UCgamepsych", title: "GamePsych" } },
+      trackingParams: "x",
+    };
+    expect(readChannelPage()).toMatchObject({ channelId: "UCgamepsych", name: "GamePsych", videoCount: 66 });
+  });
+});

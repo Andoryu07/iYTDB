@@ -141,11 +141,12 @@ export function fakeChannelPage({ channelId = "UCfakechannel000000000", name = "
   <yt-page-header-view-model>
     <h1>${name}</h1>
     <div>@fakecreator • 1.2K subscribers • ${videos} videos</div>
-    <div style="display:flex;align-items:center"><yt-flexible-actions-view-model><button style="height:36px">Subscribe</button></yt-flexible-actions-view-model></div>
+    <div style="display:flex;flex-direction:column;align-items:center"><yt-flexible-actions-view-model style="display:flex;align-items:center;gap:8px"><div><button style="height:36px">Subscribe</button></div><div><button style="height:36px">Community</button></div></yt-flexible-actions-view-model></div>
   </yt-page-header-view-model>
 </ytd-browse>
 <script>
   document.querySelector("ytd-browse").data = {
+    contents: { items: Array.from({ length: 500 }, (_, i) => ({ richItemRenderer: { content: { id: i, text: { content: "filler" } } } })) },
     metadata: { channelMetadataRenderer: { externalId: ${JSON.stringify(channelId)}, title: ${JSON.stringify(name)} } },
     header: { pageHeaderRenderer: { content: { pageHeaderViewModel: { metadata: { contentMetadataViewModel: { metadataRows: [{ metadataParts: [{ text: { content: "1.2K subscribers" } }, { text: { content: "${videos} videos" } }] }] } } } } } },
   };

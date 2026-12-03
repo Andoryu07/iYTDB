@@ -81,3 +81,16 @@ describe("VideoChannelChecker", () => {
     expect(await checker.run()).toBe(0);
   });
 });
+
+describe("VideoChannelChecker handles", () => {
+  it("learns the handle of a correctly filed creator", async () => {
+    const { VideoChannelChecker } = await import("../src/channel-details");
+    const store = new MemoryStore();
+    await store.put("channels", { id: "UCgame", name: "GamePsych", firstSeenAt: 1, updatedAt: 1 });
+    await store.put("videos", { id: "detroit____", title: "Detroit", channelId: "UCgame", durationSec: 893, kind: "video", firstSeenAt: 1, updatedAt: 1 });
+    const checker = new VideoChannelChecker(store, async () => ({ author_name: "GamePsych", author_url: "https://www.youtube.com/@GamePsychYT" }), 0);
+    expect(await checker.run()).toBe(0);
+    expect(await store.get("channels", "UCgame")).toMatchObject({ handle: "@GamePsychYT" });
+    expect((await store.get("videos", "detroit____"))!.channelId).toBe("UCgame");
+  });
+});

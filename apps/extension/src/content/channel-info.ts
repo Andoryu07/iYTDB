@@ -62,6 +62,17 @@ function deepFind<T>(root: unknown, pick: (n: Json) => T | undefined, maxNodes =
 
 const HEADER = "yt-page-header-view-model, #page-header, ytd-c4-tabbed-header-renderer, #channel-header, ytm-c4-tabbed-header-renderer, .c4-tabbed-header";
 
+/** The channel's metadata block in a browse response (it sits near the top, so look there first). */
+function channelMetadata(data: unknown): Json | undefined {
+  if (!isObj(data)) return undefined;
+  for (const root of [data, data.response, data.data]) {
+    if (isObj(root) && isObj(root.metadata) && isObj((root.metadata as Json).channelMetadataRenderer)) {
+      return (root.metadata as Json).channelMetadataRenderer as Json;
+    }
+  }
+  return deepFind(data, (n) => (isObj(n.channelMetadataRenderer) ? (n.channelMetadataRenderer as Json) : undefined));
+}
+
 export function readChannelPage(doc: Document = document): ChannelPageInfo {
   const info: ChannelPageInfo = {};
   const fromUrl = channelFromUrl(location.href);
@@ -69,11 +80,23 @@ export function readChannelPage(doc: Document = document): ChannelPageInfo {
   if (fromUrl?.channelId) info.channelId = fromUrl.channelId;
 
   const browse = doc.querySelector("ytd-browse:not([hidden])") as (Element & { data?: unknown }) | null;
-  const data = browse?.data;
+  let data: unknown = browse?.data;
+  let meta = channelMetadata(data);
+  // On a full page load the data may only be in ytInitialData; use it if it is this channel.
+  const initial = (globalThis as { ytInitialData?: unknown }).ytInitialData;
+  if (!meta && isObj(initial)) {
+    const initialMeta = channelMetadata(initial);
+    const vanity = typeof initialMeta?.vanityChannelUrl === "string" ? initialMeta.vanityChannelUrl.toLowerCase() : "";
+    const sameChannel =
+      (info.handle && vanity.endsWith(`/${info.handle.toLowerCase()}`)) || (info.channelId && initialMeta?.externalId === info.channelId);
+    if (sameChannel) {
+      data = initial;
+      meta = initialMeta;
+    }
+  }
+  if (typeof meta?.externalId === "string") info.channelId = meta.externalId;
+  if (typeof meta?.title === "string") info.name = meta.title;
   if (isObj(data)) {
-    const meta = deepFind(data, (n) => (isObj(n.channelMetadataRenderer) ? (n.channelMetadataRenderer as Json) : undefined), 200);
-    if (typeof meta?.externalId === "string") info.channelId = meta.externalId;
-    if (typeof meta?.title === "string") info.name = meta.title;
     const countText = deepFind(isObj(data.header) ? data.header : data, (n) => {
       for (const key of ["content", "simpleText", "text"]) {
         const v = n[key];

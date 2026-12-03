@@ -129,8 +129,13 @@ console.log("Logged from the popup");
 
 // The creator's channel page shows how much of their catalogue you've watched.
 await page.goto("https://www.youtube.com/@fakecreator");
-const ring = page.locator("yt-flexible-actions-view-model + [data-iytdb=channel-ring]");
+const ring = page.locator("yt-flexible-actions-view-model > [data-iytdb=channel-ring]");
 await ring.getByText("1 of 40 videos watched").waitFor({ timeout: 15_000 });
+{
+  const sub = await page.getByRole("button", { name: "Subscribe" }).boundingBox();
+  const box = await ring.getByRole("button").boundingBox();
+  assert.ok(Math.abs(sub.y + sub.height / 2 - (box.y + box.height / 2)) <= 2, "ring sits in the Subscribe row");
+}
 await ring.getByText("3%").waitFor();
 if (process.env.SCREENSHOT_DIR) await page.locator("yt-page-header-view-model").screenshot({ path: `${process.env.SCREENSHOT_DIR}/channel-ring.png` });
 console.log("Channel page progress ring shown");

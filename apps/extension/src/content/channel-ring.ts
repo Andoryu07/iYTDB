@@ -53,8 +53,10 @@ function requestChannelInfo(timeoutMs = 1000): Promise<ChannelPageInfo | null> {
   });
 }
 
+/** The row holding Subscribe (and Join/Community): the ring goes at its end. */
+const INSIDE = ["ytd-browse:not([hidden]) yt-page-header-view-model yt-flexible-actions-view-model", "yt-page-header-view-model yt-flexible-actions-view-model"];
+/** Older headers: right after these. */
 const AFTER = [
-  "ytd-browse:not([hidden]) yt-page-header-view-model yt-flexible-actions-view-model",
   "ytd-browse:not([hidden]) #channel-header #buttons",
   "ytd-browse:not([hidden]) ytd-c4-tabbed-header-renderer #subscribe-button",
   "ytm-c4-tabbed-header-renderer .c4-tabbed-header-subscribe",
@@ -97,7 +99,12 @@ export class ChannelRing {
     if (this.stopped || !info || (!info.channelId && !info.handle)) return;
     let ctx: ChannelContext;
     try {
-      ctx = await sendToBackground({ type: "channel:context", ...(info.channelId ? { channelId: info.channelId } : {}), ...(info.handle ? { handle: info.handle } : {}) });
+      ctx = await sendToBackground({
+        type: "channel:context",
+        ...(info.channelId ? { channelId: info.channelId } : {}),
+        ...(info.handle ? { handle: info.handle } : {}),
+        ...(info.name ? { name: info.name } : {}),
+      });
     } catch {
       return;
     }
@@ -141,8 +148,12 @@ export class ChannelRing {
     if (this.stopped || location.href !== this.href) return;
     this.host.style.cssText = `${palette()}display:inline-flex;align-items:center;align-self:center;`;
     const button = this.shadow.querySelector(".ring");
+    const row = INSIDE.map((s) => document.querySelector(s)).find(Boolean);
     const anchor = AFTER.map((s) => document.querySelector(s)).find(Boolean);
-    if (anchor?.parentElement) {
+    if (row) {
+      button?.classList.remove("floating");
+      if (this.host.parentElement !== row || row.lastElementChild !== this.host) row.append(this.host);
+    } else if (anchor?.parentElement) {
       button?.classList.remove("floating");
       if (this.host.previousElementSibling !== anchor) anchor.after(this.host);
     } else if (this.host.parentElement !== document.body) {

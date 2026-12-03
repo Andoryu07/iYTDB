@@ -152,7 +152,12 @@ export class VideoChannelChecker {
         (handle && (current?.handle?.toLowerCase() === handle.toLowerCase() || current?.id.toLowerCase() === handle.toLowerCase())) ||
         (!handle && name && current?.name === name);
       let channelId = video.channelId;
-      if (!matches) {
+      // Learn the handle of a correctly matched creator that was stored without one.
+      if (current && handle && !current.handle && !current.id.startsWith("@") && name && current.name === name) {
+        current.handle = handle;
+        await this.store.put("channels", { ...current });
+      }
+      if (!matches && !(handle && current?.handle?.toLowerCase() === handle.toLowerCase())) {
         const target =
           channels.find((c) => handle && (c.handle?.toLowerCase() === handle.toLowerCase() || c.id.toLowerCase() === handle.toLowerCase())) ??
           channels.find((c) => name && c.name === name);
