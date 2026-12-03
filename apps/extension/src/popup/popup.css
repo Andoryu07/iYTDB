@@ -1,0 +1,14 @@
+body { margin: 0; }
+.popup { width: 340px; padding: 14px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.popup h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); margin-bottom: 6px; }
+.popup .list { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.popup .list > li { padding: 0; }
+.popup-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.popup-tiles > div { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+.popup-tiles .label { font-size: 11px; color: var(--text-2); }
+.popup-tiles strong { font-size: 17px; }
+.link-row {
+  display: flex; width: 100%; gap: 10px; justify-content: space-between; align-items: center;
+  padding: 8px 12px; border: 0; background: transparent; cursor: pointer; text-align: left;
+}
+.link-row:hover { color: var(--accent); }

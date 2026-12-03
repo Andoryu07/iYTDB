@@ -12,7 +12,10 @@
     "test:e2e": "npm run build:chrome && node test/e2e/tracking.e2e.mjs"
   },
   "dependencies": {
-    "@iytdb/core": "*"
+    "@iytdb/core": "*",
+    "@iytdb/ui": "*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.9",

@@ -30,3 +30,9 @@ chrome.runtime.onMessage.addListener((message: ContentMessage, sender, sendRespo
     .catch((err: unknown) => sendResponse({ error: err instanceof Error ? err.message : String(err) }));
   return true;
 });
+
+chrome.runtime.onInstalled.addListener((details) => {
+  if (details.reason === "install") {
+    void chrome.tabs.create({ url: chrome.runtime.getURL("dashboard.html#/welcome") });
+  }
+});

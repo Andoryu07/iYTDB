@@ -36,6 +36,8 @@ const entryPoints = {
   background: join(root, "src/background.ts"),
   bridge: join(root, "src/content/bridge.ts"),
   content: join(root, "src/content/content.ts"),
+  popup: join(root, "src/popup/popup.tsx"),
+  dashboard: join(root, "src/dashboard/dashboard.tsx"),
 };
 
 const options = {

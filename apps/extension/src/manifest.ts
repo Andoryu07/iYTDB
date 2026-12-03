@@ -12,6 +12,8 @@ export function buildManifest(browser: TargetBrowser, version: string): Record<s
     version,
     description: "Tracks the YouTube videos you watch: time spent, favourite creators, resume points and a watch diary.",
     icons,
+    action: { default_title: "iYTDB", default_popup: "popup.html", default_icon: icons },
+    options_ui: { page: "dashboard.html#/settings", open_in_tab: true },
     permissions: ["storage", "unlimitedStorage"],
     host_permissions: YOUTUBE_MATCHES,
     content_scripts: [
