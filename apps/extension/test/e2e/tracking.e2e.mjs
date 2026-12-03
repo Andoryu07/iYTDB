@@ -212,7 +212,7 @@ await handleRing.getByText("1 of 10 videos watched").waitFor({ timeout: 15_000 }
 const creatorTabPromise = context.waitForEvent("page");
 await handleRing.getByRole("button", { name: /videos watched/ }).click();
 const creatorTab = await creatorTabPromise;
-await creatorTab.getByRole("heading", { name: /handle only/i }).waitFor({ timeout: 10_000 });
+await creatorTab.locator("h1", { hasText: "Handle Only" }).waitFor({ timeout: 10_000 });
 assert.ok(new URL(creatorTab.url()).hash.includes("UChandleonly"), "opens the creator under their channel id");
 assert.equal(await creatorTab.getByText("Creator not found").count(), 0);
 await creatorTab.close();
