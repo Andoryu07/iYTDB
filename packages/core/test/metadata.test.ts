@@ -37,3 +37,12 @@ describe("MetadataWriter", () => {
     expect(video).toMatchObject({ title: "One", durationSec: 100, firstSeenAt: 1, updatedAt: 2 });
   });
 });
+
+describe("candidateToInfo", () => {
+  it("prefers the channel id and falls back to the handle", async () => {
+    const { candidateToInfo } = await import("../src/metadata");
+    expect(candidateToInfo({ videoId: "v", title: "T", durationSec: 5, channelId: "UC1", channelName: "N", channelHandle: "@n" })).toMatchObject({ channelId: "UC1", channelHandle: "@n", kind: "video" });
+    expect(candidateToInfo({ videoId: "v", title: "T", durationSec: 5, channelHandle: "@n" })).toMatchObject({ channelId: "@n", channelName: "@n" });
+    expect(candidateToInfo({ videoId: "v", title: "T", durationSec: 5 })).toMatchObject({ channelId: "unknown", channelName: "Unknown channel" });
+  });
+});

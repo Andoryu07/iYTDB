@@ -101,3 +101,30 @@ export class MetadataWriter {
     return { channel, video };
   }
 }
+
+/** A video found outside of playback (e.g. on a playlist page), not yet in the diary. */
+export interface VideoCandidate {
+  videoId: string;
+  title: string;
+  durationSec: number;
+  /** Channel id (UC…) when known. */
+  channelId?: string;
+  channelName?: string;
+  channelHandle?: string;
+  thumbnailUrl?: string;
+}
+
+/** Turns a candidate into the metadata the store needs, falling back to the @handle as id. */
+export function candidateToInfo(c: VideoCandidate): VideoInfo {
+  const channelId = c.channelId ?? c.channelHandle ?? "unknown";
+  return {
+    videoId: c.videoId,
+    title: c.title,
+    durationSec: c.durationSec,
+    kind: "video",
+    channelId,
+    channelName: c.channelName ?? (channelId === "unknown" ? "Unknown channel" : channelId),
+    ...(c.channelHandle ? { channelHandle: c.channelHandle } : {}),
+    ...(c.thumbnailUrl ? { thumbnailUrl: c.thumbnailUrl } : {}),
+  };
+}

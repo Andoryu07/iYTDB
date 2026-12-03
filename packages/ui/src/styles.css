@@ -246,3 +246,14 @@
 }
 .segmented button { white-space: nowrap; }
 .section-head { flex-wrap: wrap; }
+
+/* Bulk logging */
+.bulk-bar { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; position: sticky; top: 0; z-index: 5; }
+.bulk-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bulk-row.off .mini-thumb, .bulk-row.off .bulk-title { opacity: 0.55; }
+.bulk-title { flex: 1 1 220px; }
+.bulk-fields { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bulk-fields .star { font-size: 20px; }
+.bulk-fields .input[type="date"] { width: 150px; }
+.bulk-note { width: 160px; }
+@media (max-width: 800px) { .bulk-bar { top: 0; } .bulk-fields { width: 100%; } .bulk-note { flex: 1; } }

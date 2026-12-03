@@ -23,6 +23,8 @@ export interface DashboardProps {
   settingsExtra?: ReactNode;
   /** Invisible components that need data access, rendered once (e.g. background sync). */
   services?: ReactNode;
+  /** Pages only one host provides (e.g. the extension's import review). */
+  extraRoutes?: Route[];
 }
 
 const NAV = [
@@ -64,15 +66,15 @@ function Nav({ logoSrc }: { logoSrc?: string | undefined }) {
   );
 }
 
-function Content({ settingsExtra }: { settingsExtra?: ReactNode }) {
+function Content({ settingsExtra, extraRoutes = [] }: { settingsExtra?: ReactNode; extraRoutes?: Route[] }) {
   const { data, error } = useData();
   if (error) return <Empty title="Could not load your data">{error.message}</Empty>;
   if (!data) return <div className="empty">Loading…</div>;
-  const routes = [...baseRoutes, { path: "/settings", render: () => <Settings extra={settingsExtra} /> }];
+  const routes = [...baseRoutes, ...extraRoutes, { path: "/settings", render: () => <Settings extra={settingsExtra} /> }];
   return <Router routes={routes} fallback={<Empty title="Page not found" />} />;
 }
 
-export function Dashboard({ store, logoSrc, settingsExtra, services }: DashboardProps) {
+export function Dashboard({ store, logoSrc, settingsExtra, services, extraRoutes }: DashboardProps) {
   useEffect(() => applyTheme(), []);
   return (
     <DataProvider store={store}>
@@ -81,7 +83,7 @@ export function Dashboard({ store, logoSrc, settingsExtra, services }: Dashboard
         <div className="shell">
           <Nav logoSrc={logoSrc} />
           <main className="main">
-            <Content settingsExtra={settingsExtra} />
+            <Content settingsExtra={settingsExtra} {...(extraRoutes ? { extraRoutes } : {})} />
           </main>
         </div>
       </div>
