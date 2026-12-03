@@ -8,3 +8,4 @@ export * from "./stats";
 export * from "./diary";
 export * from "./storage";
 export * from "./recorder";
+export * from "./transfer";
