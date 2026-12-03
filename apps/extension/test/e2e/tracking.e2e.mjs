@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
-import { fakeLockupPlaylistPage, fakePlaylistPage, fakeWatchPage } from "./fake-youtube.mjs";
+import { fakeChannelPage, fakeLockupPlaylistPage, fakePlaylistPage, fakeWatchPage } from "./fake-youtube.mjs";
 
 // Resolved with require so a globally installed Playwright works too.
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -25,6 +25,9 @@ const context = await chromium.launchPersistentContext(userDataDir, {
 
 await context.route("https://www.youtube.com/**", (route) => {
   const url = new URL(route.request().url());
+  if (url.pathname.startsWith("/@fakecreator")) {
+    return route.fulfill({ contentType: "text/html", body: fakeChannelPage({}) });
+  }
   if (url.pathname === "/playlist") {
     const body = url.searchParams.get("list") === "LL" ? fakePlaylistPage({}) : fakeLockupPlaylistPage({});
     return route.fulfill({ contentType: "text/html", body });
@@ -123,6 +126,14 @@ if (process.env.SCREENSHOT_DIR) await popup.screenshot({ path: `${process.env.SC
 assert.equal((await readDb()).diary[0].rating, 5);
 await popup.close();
 console.log("Logged from the popup");
+
+// The creator's channel page shows how much of their catalogue you've watched.
+await page.goto("https://www.youtube.com/@fakecreator");
+const ring = page.locator("yt-flexible-actions-view-model + [data-iytdb=channel-ring]");
+await ring.getByText("1 of 40 videos watched").waitFor({ timeout: 15_000 });
+await ring.getByText("3%").waitFor();
+if (process.env.SCREENSHOT_DIR) await page.locator("yt-page-header-view-model").screenshot({ path: `${process.env.SCREENSHOT_DIR}/channel-ring.png` });
+console.log("Channel page progress ring shown");
 
 // Resume prompt: seed a saved position for another video, then open it.
 const RESUME_ID = "e2eVideo002";

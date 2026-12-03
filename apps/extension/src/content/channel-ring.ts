@@ -1,0 +1,153 @@
+/** Progress ring on YouTube channel pages: how many of the creator's videos you've watched. */
+import { createId, formatDuration } from "@iytdb/core";
+import { sendToBackground, type ChannelContext } from "../messages";
+import type { ChannelPageInfo } from "./channel-info";
+import { CONTENT_SOURCE, isChannelInfoMessage, type ChannelInfoRequest } from "./protocol";
+
+const STYLE = `
+:host { all: initial; }
+* { box-sizing: border-box; font-family: "Roboto", system-ui, sans-serif; }
+.ring {
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 3px; border: 0; border-radius: 18px;
+  background: var(--pill); color: var(--text); cursor: pointer; margin-left: 8px;
+}
+.ring:hover { background: var(--pill-hover); }
+.floating { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; margin: 0; box-shadow: 0 6px 20px rgba(0,0,0,.3); background: var(--surface); }
+svg { width: 30px; height: 30px; transform: rotate(-90deg); flex: none; }
+.track { stroke: var(--track); }
+.bar { stroke: var(--accent); transition: stroke-dashoffset 0.6s ease; }
+.pct { position: absolute; width: 30px; text-align: center; font-size: 9px; font-weight: 700; letter-spacing: -0.02em; }
+.wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+.text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; text-align: left; }
+.text strong { font-size: 13px; font-weight: 600; }
+.text span { font-size: 11px; color: var(--muted); }
+`;
+
+function palette(): string {
+  const dark = document.documentElement.hasAttribute("dark") || matchMedia("(prefers-color-scheme: dark)").matches;
+  return dark
+    ? "--text:#f1f1f1;--muted:#aaa;--pill:rgba(255,255,255,.1);--pill-hover:rgba(255,255,255,.2);--track:rgba(255,255,255,.18);--surface:#212121;--accent:#818cf8;"
+    : "--text:#0f0f0f;--muted:#606060;--pill:rgba(0,0,0,.05);--pill-hover:rgba(0,0,0,.1);--track:rgba(0,0,0,.12);--surface:#fff;--accent:#4338ca;";
+}
+
+/** Asks the page-world bridge what this channel page shows. */
+function requestChannelInfo(timeoutMs = 1000): Promise<ChannelPageInfo | null> {
+  const id = createId();
+  return new Promise((resolve) => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window || !isChannelInfoMessage(event.data) || event.data.id !== id) return;
+      cleanup();
+      resolve(event.data.info);
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve(null);
+    }, timeoutMs);
+    const cleanup = () => {
+      clearTimeout(timer);
+      window.removeEventListener("message", onMessage);
+    };
+    window.addEventListener("message", onMessage);
+    const request: ChannelInfoRequest = { source: CONTENT_SOURCE, type: "get-channel-info", id };
+    window.postMessage(request, window.location.origin);
+  });
+}
+
+const AFTER = [
+  "ytd-browse:not([hidden]) yt-page-header-view-model yt-flexible-actions-view-model",
+  "ytd-browse:not([hidden]) #channel-header #buttons",
+  "ytd-browse:not([hidden]) ytd-c4-tabbed-header-renderer #subscribe-button",
+  "ytm-c4-tabbed-header-renderer .c4-tabbed-header-subscribe",
+];
+
+export function ringLabel(watched: number, info: ChannelPageInfo): { percent: number | null; text: string } {
+  const total = info.videoCount;
+  if (!total) return { percent: null, text: `${watched} ${watched === 1 ? "video" : "videos"} watched` };
+  const percent = Math.min(100, Math.round((watched / total) * 100));
+  const totalText = info.approximate ? `~${total.toLocaleString()}` : total.toLocaleString();
+  return { percent, text: `${watched} of ${totalText} videos watched` };
+}
+
+export class ChannelRing {
+  private host = document.createElement("div");
+  private shadow: ShadowRoot;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private stopped = false;
+
+  constructor(private readonly href: string) {
+    this.host.setAttribute("data-iytdb", "channel-ring");
+    this.shadow = this.host.attachShadow({ mode: "open" });
+    void this.start();
+  }
+
+  destroy(): void {
+    this.stopped = true;
+    if (this.timer) clearInterval(this.timer);
+    this.host.remove();
+  }
+
+  private async start(): Promise<void> {
+    // The channel's data arrives a moment after in-page navigation.
+    let info: ChannelPageInfo | null = null;
+    for (let i = 0; i < 20 && !this.stopped; i++) {
+      info = await requestChannelInfo();
+      if (info?.videoCount !== undefined && (info.channelId || info.handle)) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    if (this.stopped || !info || (!info.channelId && !info.handle)) return;
+    let ctx: ChannelContext;
+    try {
+      ctx = await sendToBackground({ type: "channel:context", ...(info.channelId ? { channelId: info.channelId } : {}), ...(info.handle ? { handle: info.handle } : {}) });
+    } catch {
+      return;
+    }
+    if (this.stopped) return;
+    this.render(info, ctx);
+    this.place();
+    this.timer = setInterval(() => this.place(), 2000);
+  }
+
+  private render(info: ChannelPageInfo, ctx: ChannelContext): void {
+    const { percent, text } = ringLabel(ctx.videoCount, info);
+    const r = 16;
+    const circumference = 2 * Math.PI * r;
+    const offset = circumference * (1 - (percent ?? 0) / 100);
+    const style = document.createElement("style");
+    style.textContent = STYLE;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ring";
+    button.title = ctx.videoCount ? `${formatDuration(ctx.watchedSec)} watched · open in iYTDB` : "Nothing from this creator in iYTDB yet";
+    button.innerHTML = `
+      <span class="wrap">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <circle class="track" cx="20" cy="20" r="${r}" fill="none" stroke-width="4"></circle>
+          <circle class="bar" cx="20" cy="20" r="${r}" fill="none" stroke-width="4" stroke-linecap="butt"
+            stroke-dasharray="${circumference.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"></circle>
+        </svg>
+        <span class="pct">${percent === null ? "–" : `${percent}%`}</span>
+      </span>
+      <span class="text"><strong></strong><span>iYTDB</span></span>`;
+    button.querySelector("strong")!.textContent = text;
+    button.setAttribute("aria-label", `${text}${percent === null ? "" : ` (${percent}%)`}`);
+    if (ctx.channelId) {
+      const id = ctx.channelId;
+      button.addEventListener("click", () => void sendToBackground({ type: "dashboard:open", path: `/creators/${encodeURIComponent(id)}` }));
+    }
+    this.shadow.replaceChildren(style, button);
+  }
+
+  private place(): void {
+    if (this.stopped || location.href !== this.href) return;
+    this.host.style.cssText = `${palette()}display:inline-flex;align-items:center;align-self:center;`;
+    const button = this.shadow.querySelector(".ring");
+    const anchor = AFTER.map((s) => document.querySelector(s)).find(Boolean);
+    if (anchor?.parentElement) {
+      button?.classList.remove("floating");
+      if (this.host.previousElementSibling !== anchor) anchor.after(this.host);
+    } else if (this.host.parentElement !== document.body) {
+      button?.classList.add("floating");
+      document.body.append(this.host);
+    }
+  }
+}

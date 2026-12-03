@@ -1,5 +1,6 @@
 /** window.postMessage protocol between the page-world bridge and the content script. */
 import type { VideoCandidate } from "@iytdb/core";
+import type { ChannelPageInfo } from "./channel-info";
 
 export const BRIDGE_SOURCE = "iytdb-bridge";
 export const CONTENT_SOURCE = "iytdb-content";
@@ -41,4 +42,15 @@ export function isPlaylistMessage(data: unknown): data is PlaylistBridgeMessage 
 
 export function isPlaylistRequest(data: unknown): data is PlaylistRequest {
   return isObj(data) && data.source === CONTENT_SOURCE && data.type === "collect-playlist" && typeof data.id === "string";
+}
+
+export type ChannelInfoRequest = { source: typeof CONTENT_SOURCE; type: "get-channel-info"; id: string };
+export type ChannelInfoMessage = { source: typeof BRIDGE_SOURCE; type: "channel-info"; id: string; info: ChannelPageInfo };
+
+export function isChannelInfoRequest(data: unknown): data is ChannelInfoRequest {
+  return isObj(data) && data.source === CONTENT_SOURCE && data.type === "get-channel-info" && typeof data.id === "string";
+}
+
+export function isChannelInfoMessage(data: unknown): data is ChannelInfoMessage {
+  return isObj(data) && data.source === BRIDGE_SOURCE && data.type === "channel-info" && typeof data.id === "string" && isObj(data.info);
 }

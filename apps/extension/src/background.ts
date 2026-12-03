@@ -13,7 +13,7 @@ import {
 } from "@iytdb/core";
 import { ChannelDetailsFiller, VideoChannelChecker } from "./channel-details";
 import { matchesPattern } from "./match-pattern";
-import { PENDING_IMPORT_KEY, type ContentMessage, type OpenVideoResponse, type PendingImport, type ResponseMap, type VideoContext } from "./messages";
+import { PENDING_IMPORT_KEY, type ChannelContext, type ContentMessage, type OpenVideoResponse, type PendingImport, type ResponseMap, type VideoContext } from "./messages";
 
 const store = new IndexedDBStore();
 const recorder = new Recorder(store);
@@ -71,6 +71,16 @@ async function videoContext(videoId: string, pageChannelId?: string): Promise<Vi
   };
 }
 
+async function channelContext(channelId?: string, handle?: string): Promise<ChannelContext> {
+  const data = await loadSnapshot(store);
+  const lower = handle?.toLowerCase();
+  const channel = data.channels.find(
+    (c) => (channelId && c.id === channelId) || (lower && (c.handle?.toLowerCase() === lower || c.id.toLowerCase() === lower)),
+  );
+  const stat = channel ? channelStats(data).find((s) => s.channelId === channel.id) : undefined;
+  return { channelId: channel?.id ?? null, name: channel?.name ?? null, videoCount: stat?.videoCount ?? 0, watchedSec: stat?.watchedSec ?? 0 };
+}
+
 async function handle(message: ContentMessage, senderUrl?: string): Promise<ResponseMap[ContentMessage["type"]]> {
   switch (message.type) {
     case "video:open": {
@@ -117,6 +127,8 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
       await chrome.tabs.create({ url: chrome.runtime.getURL("dashboard.html#/import") });
       return null;
     }
+    case "channel:context":
+      return channelContext(message.channelId, message.handle);
     case "channels:fill":
       scheduleChannelDetails(2000);
       return null;

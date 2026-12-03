@@ -1,7 +1,7 @@
 // A tiny stand-in for a YouTube watch page used by the end-to-end checks.
 // The <video> plays a canvas stream so that currentTime really advances.
 export function fakeWatchPage({ videoId, title = "Fake video", channelId = "UCfakechannel000000000", author = "Fake Creator", lengthSeconds = 600 }) {
-  return `<!doctype html><html><head><title>${title} - YouTube</title></head><body>
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${title} - YouTube</title></head><body>
 <ytd-app>
   <div id="movie_player" class="html5-video-player" style="position:relative;width:640px;height:360px">
     <video class="html5-main-video" muted playsinline></video>
@@ -41,7 +41,7 @@ export function fakeWatchPage({ videoId, title = "Fake video", channelId = "UCfa
 // A stand-in for a playlist page (e.g. Liked videos). Items carry YouTube-style
 // render data; more items load when the continuation element is scrolled into view.
 export function fakePlaylistPage({ title = "Liked videos", total = 130, batch = 50 }) {
-  return `<!doctype html><html><head><title>${title} - YouTube</title></head><body>
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${title} - YouTube</title></head><body>
 <ytd-app>
   <ytd-playlist-header-renderer><h1>${title}</h1></ytd-playlist-header-renderer>
   <ytd-playlist-video-list-renderer><div id="contents"></div></ytd-playlist-video-list-renderer>
@@ -98,7 +98,7 @@ export function fakePlaylistPage({ title = "Liked videos", total = 130, batch = 
 // Newer layout: lockup view models, and no loader element — more items appear
 // when scrolling near the bottom.
 export function fakeLockupPlaylistPage({ title = "Saved", total = 75, batch = 30 }) {
-  return `<!doctype html><html><head><title>${title} - YouTube</title></head><body>
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${title} - YouTube</title></head><body>
 <ytd-browse page-subtype="playlist">
   <yt-page-header-view-model><h1>${title}</h1></yt-page-header-view-model>
   <div id="primary"><div id="contents"></div></div>
@@ -130,6 +130,25 @@ export function fakeLockupPlaylistPage({ title = "Saved", total = 75, batch = 30
       setTimeout(addBatch, 300);
     }
   });
+</script>
+</body></html>`;
+}
+
+// A channel page with YouTube-style page data and the newer header layout.
+export function fakeChannelPage({ channelId = "UCfakechannel000000000", name = "Fake Creator", videos = 40 }) {
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${name} - YouTube</title></head><body>
+<ytd-browse>
+  <yt-page-header-view-model>
+    <h1>${name}</h1>
+    <div>@fakecreator • 1.2K subscribers • ${videos} videos</div>
+    <div style="display:flex;align-items:center"><yt-flexible-actions-view-model><button style="height:36px">Subscribe</button></yt-flexible-actions-view-model></div>
+  </yt-page-header-view-model>
+</ytd-browse>
+<script>
+  document.querySelector("ytd-browse").data = {
+    metadata: { channelMetadataRenderer: { externalId: ${JSON.stringify(channelId)}, title: ${JSON.stringify(name)} } },
+    header: { pageHeaderRenderer: { content: { pageHeaderViewModel: { metadata: { contentMetadataViewModel: { metadataRows: [{ metadataParts: [{ text: { content: "1.2K subscribers" } }, { text: { content: "${videos} videos" } }] }] } } } } } },
+  };
 </script>
 </body></html>`;
 }

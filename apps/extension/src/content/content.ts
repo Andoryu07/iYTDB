@@ -4,6 +4,8 @@
  */
 import { parseVideoUrl } from "@iytdb/core";
 import type { VideoInfo } from "@iytdb/core";
+import { channelFromUrl } from "./channel-info";
+import { ChannelRing } from "./channel-ring";
 import { LogBar } from "./log-ui";
 import { PlaylistButton, playlistIdFromUrl } from "./playlist-button";
 import { isMiniplayerActive } from "./player";
@@ -44,10 +46,18 @@ function handlePlaylist(): void {
   playlistId = id;
 }
 
+let channelRing: ChannelRing | null = null;
+
+function handleChannel(): void {
+  channelRing?.destroy();
+  channelRing = channelFromUrl(location.href) ? new ChannelRing(location.href) : null;
+}
+
 function handleLocation(): void {
   if (location.href === lastHref) return;
   lastHref = location.href;
   handlePlaylist();
+  handleChannel();
   const parsed = parseVideoUrl(location.href);
 
   if (!parsed) {

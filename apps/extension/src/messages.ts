@@ -22,6 +22,7 @@ export type ContentMessage =
   | { type: "dashboard:open"; path: string }
   | { type: "import:stage"; source: ImportSource; items: VideoCandidate[] }
   | { type: "channels:fill" }
+  | { type: "channel:context"; channelId?: string; handle?: string }
   | { type: "app:sync"; data: ExportFile };
 
 export interface OpenVideoResponse {
@@ -58,6 +59,15 @@ export interface VideoContext {
   title: string | null;
 }
 
+/** What iYTDB knows about a creator, for their YouTube channel page. */
+export interface ChannelContext {
+  /** The creator as stored, if you have watched or logged anything of theirs. */
+  channelId: string | null;
+  name: string | null;
+  videoCount: number;
+  watchedSec: number;
+}
+
 export interface ResponseMap {
   "video:open": OpenVideoResponse;
   "video:heartbeat": HeartbeatResult | null;
@@ -68,6 +78,7 @@ export interface ResponseMap {
   "dashboard:open": null;
   "import:stage": null;
   "channels:fill": null;
+  "channel:context": ChannelContext;
   "app:sync": ExportFile;
 }
 
