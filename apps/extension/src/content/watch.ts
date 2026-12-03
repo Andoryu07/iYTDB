@@ -1,7 +1,7 @@
-import { WatchTracker, type ParsedVideoUrl, type VideoInfo, type WatchSession } from "@iytdb/core";
+import { parseVideoUrl, WatchTracker, type ParsedVideoUrl, type VideoInfo, type WatchSession } from "@iytdb/core";
 import { sendToBackground, type OpenVideoResponse } from "../messages";
 import { buildVideoInfo, isComplete, readDomInfo } from "./metadata";
-import { findVideoElement, readSample, waitFor } from "./player";
+import { findVideoElement, isMiniplayerActive, readSample, waitFor } from "./player";
 import { CONTENT_SOURCE, isBridgeMessage, type ContentRequest, type RawPlayerInfo } from "./protocol";
 
 const SAMPLE_MS = 1000;
@@ -102,7 +102,8 @@ export class Watch {
       this.video.removeEventListener("timeupdate", this.onTimeUpdate);
     }
     if (this.tracker) {
-      this.sample(true);
+      // No fresh sample here: YouTube reuses the <video> element, so by now it
+      // may already be playing the next video. Finish from the last sample.
       this.tracker.finish(Date.now());
       this.flush();
     }
@@ -129,8 +130,14 @@ export class Watch {
     if (this.video) this.video.currentTime = positionSec;
   }
 
+  /** False once the page has moved on to another video (outside the miniplayer). */
+  private isStillCurrent(): boolean {
+    const parsed = parseVideoUrl(location.href);
+    return parsed ? parsed.videoId === this.url.videoId : isMiniplayerActive();
+  }
+
   private sample(force: boolean): void {
-    if (!this.tracker || !this.video) return;
+    if (!this.tracker || !this.video || !this.isStillCurrent()) return;
     const now = Date.now();
     if (!force && now - this.lastSampleAt < SAMPLE_MS - 50) return;
     this.lastSampleAt = now;
