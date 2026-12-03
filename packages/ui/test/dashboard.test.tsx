@@ -62,3 +62,15 @@ describe("durationTicks", () => {
     expect(durationTicks(0)).toEqual([0, 60]);
   });
 });
+
+describe("creators", () => {
+  it("lists creators ranked by watch time and opens a creator", async () => {
+    const { container } = await mount(true);
+    await goTo("/creators");
+    const rows = [...container.querySelectorAll(".creator-row")];
+    expect(rows.length).toBe(6);
+    await goTo("/creators/demo-UC00");
+    expect(container.textContent).toContain("Pixel Kitchen");
+    expect(container.textContent).toContain("Videos you watched");
+  });
+});
