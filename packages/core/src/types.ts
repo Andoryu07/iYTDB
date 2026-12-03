@@ -26,6 +26,8 @@ export interface Video {
   durationSec: number;
   kind: VideoKind;
   thumbnailUrl?: string;
+  /** When the extension last confirmed which channel uploaded the video. */
+  channelCheckedAt?: number;
   firstSeenAt: number;
   updatedAt: number;
 }

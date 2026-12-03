@@ -90,3 +90,87 @@ export class ChannelDetailsFiller {
     }
   }
 }
+
+export interface OEmbed {
+  author_name?: string;
+  author_url?: string;
+}
+
+/** "https://www.youtube.com/@name" → "@name" */
+export function handleFromAuthorUrl(url: string | undefined): string | undefined {
+  const m = url?.match(/youtube\.com\/(@[^/?#]+)/);
+  return m ? decodeURIComponent(m[1]!) : undefined;
+}
+
+const VIDEOS_PER_RUN = 150;
+
+/**
+ * Double-checks which channel uploaded each stored video using YouTube's
+ * public oEmbed endpoint, and moves videos saved under the wrong creator.
+ * Each video is checked once.
+ */
+export class VideoChannelChecker {
+  private running: Promise<number> | null = null;
+
+  constructor(
+    private readonly store: Store,
+    private readonly fetchOEmbed: (videoId: string) => Promise<OEmbed | null> = async (videoId) => {
+      const url = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}`;
+      const res = await fetch(url, { credentials: "omit" });
+      if (res.status === 401 || res.status === 403 || res.status === 404) return null; // private or deleted
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()) as OEmbed;
+    },
+    private readonly delayMs = 400,
+  ) {}
+
+  /** Checks up to a batch of unchecked videos; resolves with how many were moved. */
+  run(): Promise<number> {
+    this.running ??= this.check().finally(() => (this.running = null));
+    return this.running;
+  }
+
+  private async check(): Promise<number> {
+    const videos = (await this.store.getAll("videos")).filter((v) => !v.channelCheckedAt && !v.id.startsWith("demo")).slice(0, VIDEOS_PER_RUN);
+    if (videos.length === 0) return 0;
+    const channels = await this.store.getAll("channels");
+    let moved = 0;
+    for (const [i, video] of videos.entries()) {
+      if (i > 0) await new Promise((r) => setTimeout(r, this.delayMs));
+      let embed: OEmbed | null;
+      try {
+        embed = await this.fetchOEmbed(video.id);
+      } catch {
+        continue; // try again on a later run
+      }
+      const current = channels.find((c) => c.id === video.channelId);
+      const handle = handleFromAuthorUrl(embed?.author_url);
+      const name = embed?.author_name;
+      const matches =
+        !embed ||
+        (!handle && !name) ||
+        (handle && (current?.handle?.toLowerCase() === handle.toLowerCase() || current?.id.toLowerCase() === handle.toLowerCase())) ||
+        (!handle && name && current?.name === name);
+      let channelId = video.channelId;
+      if (!matches) {
+        const target =
+          channels.find((c) => handle && (c.handle?.toLowerCase() === handle.toLowerCase() || c.id.toLowerCase() === handle.toLowerCase())) ??
+          channels.find((c) => name && c.name === name);
+        if (target) {
+          channelId = target.id;
+        } else {
+          const now = Date.now();
+          const created = { id: handle ?? `@${name}`, name: name ?? handle!, ...(handle ? { handle } : {}), firstSeenAt: video.firstSeenAt, updatedAt: now };
+          channels.push(created);
+          await this.store.put("channels", created);
+          channelId = created.id;
+        }
+        const sessions = (await this.store.getAll("sessions")).filter((s) => s.videoId === video.id && s.channelId !== channelId);
+        await this.store.putMany("sessions", sessions.map((s) => ({ ...s, channelId })));
+        moved++;
+      }
+      await this.store.put("videos", { ...video, channelId, channelCheckedAt: Date.now() });
+    }
+    return moved;
+  }
+}

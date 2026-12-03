@@ -51,3 +51,33 @@ describe("ChannelDetailsFiller", () => {
     expect(fetched).toEqual([]);
   });
 });
+
+describe("VideoChannelChecker", () => {
+  it("moves videos saved under the wrong creator and confirms the rest", async () => {
+    const { VideoChannelChecker } = await import("../src/channel-details");
+    const store = new MemoryStore();
+    await store.put("channels", { id: "UCright", name: "Right", handle: "@right", firstSeenAt: 1, updatedAt: 1 });
+    await store.put("channels", { id: "UCwrong", name: "Wrong", handle: "@wrong", firstSeenAt: 1, updatedAt: 1 });
+    const video = (id: string, channelId: string) => ({ id, title: id, channelId, durationSec: 60, kind: "video" as const, firstSeenAt: 1, updatedAt: 1 });
+    await store.putMany("videos", [video("ok_________", "UCright"), video("misfiled___", "UCwrong"), video("newcreator_", "UCwrong"), video("deleted____", "UCwrong")]);
+    await store.put("sessions", { id: "s1", videoId: "misfiled___", channelId: "UCwrong", startedAt: 1, endedAt: 2, watchedSec: 1, startPositionSec: 0, endPositionSec: 1 });
+
+    const embeds: Record<string, { author_name: string; author_url: string } | null> = {
+      ok_________: { author_name: "Right", author_url: "https://www.youtube.com/@right" },
+      misfiled___: { author_name: "Right", author_url: "https://www.youtube.com/@right" },
+      newcreator_: { author_name: "Someone New", author_url: "https://www.youtube.com/@someonenew" },
+      deleted____: null,
+    };
+    const checker = new VideoChannelChecker(store, async (id) => embeds[id] ?? null, 0);
+    expect(await checker.run()).toBe(2);
+
+    expect((await store.get("videos", "ok_________"))!.channelId).toBe("UCright");
+    expect((await store.get("videos", "misfiled___"))!.channelId).toBe("UCright");
+    expect((await store.get("sessions", "s1"))!.channelId).toBe("UCright");
+    expect((await store.get("videos", "newcreator_"))!.channelId).toBe("@someonenew");
+    expect(await store.get("channels", "@someonenew")).toMatchObject({ name: "Someone New", handle: "@someonenew" });
+    expect((await store.get("videos", "deleted____"))!.channelId).toBe("UCwrong");
+    expect((await store.getAll("videos")).every((v) => v.channelCheckedAt)).toBe(true);
+    expect(await checker.run()).toBe(0);
+  });
+});

@@ -10,13 +10,14 @@ import {
   replaceSnapshot,
   saveDiaryLog,
 } from "@iytdb/core";
-import { ChannelDetailsFiller } from "./channel-details";
+import { ChannelDetailsFiller, VideoChannelChecker } from "./channel-details";
 import { matchesPattern } from "./match-pattern";
 import { PENDING_IMPORT_KEY, type ContentMessage, type OpenVideoResponse, type PendingImport, type ResponseMap, type VideoContext } from "./messages";
 
 const store = new IndexedDBStore();
 const recorder = new Recorder(store);
 const channelDetails = new ChannelDetailsFiller(store);
+const videoChannels = new VideoChannelChecker(store);
 
 /** Fill in missing profile pictures shortly after things change, not on every message. */
 let detailsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -24,7 +25,11 @@ function scheduleChannelDetails(delayMs = 20_000) {
   if (detailsTimer) clearTimeout(detailsTimer);
   detailsTimer = setTimeout(() => {
     detailsTimer = null;
-    void channelDetails.schedule();
+    // First make sure videos sit under the right creator, then fill in creator details.
+    void videoChannels
+      .run()
+      .catch(() => 0)
+      .then(() => channelDetails.schedule());
   }, delayMs);
 }
 
@@ -70,7 +75,7 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
     case "video:open": {
       const decision = await recorder.openVideo(message.info, message.requestedStartSec);
       const settings = await store.getSettings();
-      if (!message.info.channelAvatarUrl) scheduleChannelDetails();
+      scheduleChannelDetails();
       return { decision, settings } satisfies OpenVideoResponse;
     }
     case "video:heartbeat": {
@@ -131,6 +136,8 @@ chrome.runtime.onMessage.addListener((message: ContentMessage, sender, sendRespo
 chrome.runtime.onStartup.addListener(() => scheduleChannelDetails(60_000));
 
 chrome.runtime.onInstalled.addListener((details) => {
+  // After an update, re-check stored videos (e.g. ones saved under the wrong creator).
+  if (details.reason === "update") scheduleChannelDetails(30_000);
   if (details.reason === "install") {
     void chrome.tabs.create({ url: chrome.runtime.getURL("dashboard.html#/welcome") });
   }
