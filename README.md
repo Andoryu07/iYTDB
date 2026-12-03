@@ -1,29 +1,126 @@
 # iYTDB
 
-**iYTDB** is a personal tracker for the YouTube videos you watch — think of it as a
-Letterboxd/Netflix-style history for YouTube.
+**iYTDB** is a personal database of the YouTube videos you watch — a Letterboxd/Netflix-style
+history for YouTube. A browser extension records what you actually watch, and a dashboard
+(inside the extension and as an installable app for desktop and mobile) turns it into stats,
+resume points and a watch diary.
 
-## Planned features
+Everything stays on your device. There is no account and no server.
 
-- Total time spent watching YouTube
-- Time spent per creator, and how many of their videos you've watched
-- Remembering where you left off in a video and offering to resume
-- A watch diary: when you watched what, with optional ratings, likes and notes
-- Import/export so your history can move between devices
+## Features
+
+- **Time watched** – today, this week, this month and all time, with daily and hour-of-day charts
+  and watching streaks. Only time the video is actually playing counts: pauses and ads don't.
+- **Creators** – time spent per creator, share of your total, how many of their videos you've
+  watched and finished, and a page per creator.
+- **Continue watching** – iYTDB remembers where you left off and, when you reopen a video, offers
+  to resume (or resumes automatically, with a "Start over" option). A link with `?t=` always wins.
+- **Diary** – finished videos are logged automatically, once per day, with rewatches detected.
+  Rate them with half stars, like them, add notes, or log watches by hand.
+- **History** – every watch session, grouped by day, searchable.
+- **Your data** – export to JSON, import by merging or replacing, demo data to try things out.
+- **Sync** – the app and the extension merge their histories automatically when both are in the
+  same browser; between devices, export on one and import (merge) on the other.
+- Light and dark themes, desktop and phone layouts.
 
 ## Repository layout
 
 ```
 packages/
-  core/        shared domain model, tracking logic, statistics and storage
+  core/        domain model, watch tracking, resume logic, stats, diary, storage, import/export
+  ui/          React dashboard shared by the extension and the app
 apps/
-  extension/   browser extension that records what you watch on youtube.com
-  app/         installable app (desktop & mobile) with the full dashboard
+  extension/   Manifest V3 extension for Chrome, Edge and Firefox (desktop and Android)
+  app/         installable web app (PWA) for desktop and mobile, works offline
 ```
+
+The packages are plain TypeScript consumed from source, so there is no separate build step for them.
+
+## Getting started
+
+Requires Node.js 20 or newer.
+
+```bash
+npm install
+```
+
+```bash
+npm run build
+```
+
+This produces:
+
+- `apps/extension/dist/chrome` – the extension for Chrome, Edge, Brave and other Chromium browsers
+- `apps/extension/dist/firefox` – the extension for Firefox (desktop and Android, version 128+)
+- `apps/app/dist` – the app, ready to host on any static host
+
+### Load the extension
+
+- **Chrome / Edge**: open `chrome://extensions`, enable *Developer mode*, choose *Load unpacked*
+  and select `apps/extension/dist/chrome`.
+- **Firefox**: open `about:debugging#/runtime/this-firefox`, choose *Load Temporary Add-on* and
+  select `apps/extension/dist/firefox/manifest.json`.
+- **Firefox for Android**: install the signed add-on, or test with
+  [`web-ext run -t firefox-android`](https://extensionworkshop.com/documentation/develop/developing-extensions-for-firefox-for-android/).
+
+Then play any video on youtube.com (or m.youtube.com). Click the toolbar icon for today's stats,
+or open the dashboard from there.
+
+### Run the app
+
+```bash
+npm run dev
+```
+
+The app opens with an empty history. Install the extension in the same browser to sync with it,
+import an export file, or load demo data from *Settings*. Production builds register a service
+worker, so the app can be installed ("Install app" / "Add to Home Screen") and works offline.
+
+The extension syncs with the app hosted at `https://andoryu07.github.io/iYTDB/` (see
+`APP_MATCHES` in `apps/extension/src/manifest.ts`). To publish it there, enable GitHub Pages for
+the repository and deploy the contents of `apps/app/dist`. Development builds of the extension
+(`npm run watch -w @iytdb/extension`, or `--dev-app`) also sync with the app on `localhost`.
 
 ## Development
 
 ```bash
-npm install
-npm test
+npm test             # unit tests (vitest)
+npm run typecheck    # TypeScript across all packages
+npm run test:e2e     # end-to-end checks in Chromium (needs Playwright with its Chromium installed)
 ```
+
+The end-to-end checks load the built extension into Chromium against a mocked YouTube watch page,
+play it and verify what was recorded, that the resume prompt appears, and that the app and the
+extension sync with each other.
+
+Useful scripts in `apps/extension`:
+
+```bash
+npm run watch -w @iytdb/extension     # rebuild the Chrome extension on change
+npm run icons -w @iytdb/extension     # regenerate the icons for the extension and the app
+```
+
+## How tracking works
+
+1. A small script runs in YouTube's own page to read the player's metadata (video id, title,
+   channel id, duration); a content script falls back to reading the page when needed.
+2. The content script samples the `<video>` element every second and on media events. The
+   `WatchTracker` in `packages/core` turns those samples into watch sessions, counting only real
+   playing time and splitting sessions after long pauses. Throttled background tabs and sleeping
+   machines are handled by trusting how far the playhead moved.
+3. Every 10 seconds, on pause and when the tab is hidden or closed, the session and the current
+   position go to the background, where the `Recorder` stores them in IndexedDB, keeps the resume
+   point and logs finished videos in the diary.
+
+## Roadmap
+
+Ideas for what comes next:
+
+- Year in review / monthly recap ("your YouTube wrapped")
+- Watch goals and limits (e.g. a daily time budget with a gentle reminder)
+- Tags, lists and a watch-later queue with notes
+- Categories/genres per creator and stats by category
+- Import from Google Takeout watch history
+- Optional end-to-end encrypted sync between devices
+- Native wrappers: Tauri for desktop, Capacitor for Android/iOS, Safari extension for iOS/macOS
+- Publishing the extension to the Chrome Web Store and addons.mozilla.org
