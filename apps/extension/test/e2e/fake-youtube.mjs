@@ -143,6 +143,25 @@ export function fakeChannelPage({ channelId = "UCfakechannel000000000", name = "
     <div>@fakecreator • 1.2K subscribers • ${videos} videos</div>
     <div style="display:flex;flex-direction:column;align-items:center"><yt-flexible-actions-view-model style="display:flex;align-items:center;gap:8px"><div><button style="height:36px">Subscribe</button></div><div><button style="height:36px">Community</button></div></yt-flexible-actions-view-model></div>
   </yt-page-header-view-model>
+  <div id="contents" style="display:grid;grid-template-columns:repeat(3,300px);gap:16px;font:14px Roboto,Arial,sans-serif">
+    <ytd-rich-item-renderer id="tile-watched">
+      <yt-lockup-view-model>
+        <a href="/watch?v=e2eVideo001"><div style="width:300px;height:168px;background:#333"></div></a>
+        <h3><a href="/watch?v=e2eVideo001">Fake video</a></h3>
+        <yt-content-metadata-view-model>
+          <div class="yt-content-metadata-view-model__metadata-row"><a href="/@fakecreator">Fake Creator</a></div>
+          <div class="yt-content-metadata-view-model__metadata-row" style="display:flex;align-items:baseline;gap:4px"><span>▷ 675k</span><span>4 mo ago</span></div>
+        </yt-content-metadata-view-model>
+      </yt-lockup-view-model>
+    </ytd-rich-item-renderer>
+    <ytd-rich-item-renderer id="tile-unwatched">
+      <div id="details">
+        <a id="thumbnail" href="/watch?v=e2eUnseen01"><div style="width:300px;height:168px;background:#555"></div></a>
+        <a id="video-title-link" href="/watch?v=e2eUnseen01">Not watched yet</a>
+        <ytd-video-meta-block><div id="metadata"><div id="metadata-line"><span class="inline-metadata-item">12k views</span> <span class="inline-metadata-item">1 day ago</span></div></div></ytd-video-meta-block>
+      </div>
+    </ytd-rich-item-renderer>
+  </div>
 </ytd-browse>
 <script>
   document.querySelector("ytd-browse").data = {

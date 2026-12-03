@@ -133,12 +133,30 @@ const ring = page.locator("yt-flexible-actions-view-model > [data-iytdb=channel-
 await ring.getByText("1 of 40 videos watched").waitFor({ timeout: 15_000 });
 {
   const sub = await page.getByRole("button", { name: "Subscribe" }).boundingBox();
-  const box = await ring.getByRole("button").boundingBox();
+  const box = await ring.getByRole("button", { name: /videos watched/ }).boundingBox();
   assert.ok(Math.abs(sub.y + sub.height / 2 - (box.y + box.height / 2)) <= 2, "ring sits in the Subscribe row");
 }
 await ring.getByText("3%").waitFor();
 if (process.env.SCREENSHOT_DIR) await page.locator("yt-page-header-view-model").screenshot({ path: `${process.env.SCREENSHOT_DIR}/channel-ring.png` });
 console.log("Channel page progress ring shown");
+
+// Videos in the diary get a "✓ Watched" tag on the views/date line.
+const watchedTag = page.locator("#tile-watched .yt-content-metadata-view-model__metadata-row iytdb-watched");
+await watchedTag.waitFor({ state: "attached", timeout: 10_000 });
+assert.equal(await page.locator("#tile-unwatched iytdb-watched").count(), 0, "no tag on unwatched videos");
+{
+  const views = await page.locator("#tile-watched").getByText("▷ 675k").boundingBox();
+  const tag = await watchedTag.boundingBox();
+  assert.ok(Math.abs(views.y + views.height - (tag.y + tag.height)) <= 3, "tag sits on the views/date line");
+}
+await ring.getByRole("button", { name: "Show only unwatched" }).click();
+await page.locator("#tile-watched").waitFor({ state: "hidden" });
+assert.ok(await page.locator("#tile-unwatched").isVisible(), "unwatched videos stay visible");
+if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/channel-unwatched.png` });
+await ring.getByRole("button", { name: "Show all videos" }).click();
+await page.locator("#tile-watched").waitFor({ state: "visible" });
+if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/channel-watched-tags.png` });
+console.log("Watched tags and the unwatched filter work");
 
 // Resume prompt: seed a saved position for another video, then open it.
 const RESUME_ID = "e2eVideo002";

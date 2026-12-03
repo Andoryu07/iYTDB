@@ -93,6 +93,11 @@ async function channelContext(channelId?: string, handle?: string, name?: string
   return { channelId: channel?.id ?? null, name: channel?.name ?? null, videoCount: stat?.finishedCount ?? 0, watchedSec: stat?.watchedSec ?? 0 };
 }
 
+/** Tells open YouTube tabs to refresh their "Watched" tags. */
+function diaryChanged(): Promise<void> {
+  return chrome.storage.local.set({ diaryChangedAt: Date.now() });
+}
+
 async function handle(message: ContentMessage, senderUrl?: string): Promise<ResponseMap[ContentMessage["type"]]> {
   switch (message.type) {
     case "video:open": {
@@ -125,10 +130,12 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
         creditFullLength: true,
       });
       if (!message.info.channelAvatarUrl) scheduleChannelDetails(5000);
+      await diaryChanged();
       return entry;
     }
     case "diary:delete":
       await deleteDiaryLog(store, message.id);
+      await diaryChanged();
       return null;
     case "dashboard:open":
       await chrome.tabs.create({ url: chrome.runtime.getURL(`dashboard.html#${message.path}`) });
@@ -139,10 +146,15 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
       await chrome.tabs.create({ url: chrome.runtime.getURL("dashboard.html#/import") });
       return null;
     }
+    case "watched:list": {
+      const diary = await store.getAll("diary");
+      return { videoIds: [...new Set(diary.map((e) => e.videoId))] };
+    }
     case "channel:context":
       return channelContext(message.channelId, message.handle, message.name);
     case "channels:fill":
       scheduleChannelDetails(2000);
+      await diaryChanged();
       return null;
     case "app:sync": {
       if (!isAppPage(senderUrl)) throw new Error("Sync is only allowed from the iYTDB app");

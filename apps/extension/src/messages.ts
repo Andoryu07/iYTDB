@@ -23,6 +23,7 @@ export type ContentMessage =
   | { type: "import:stage"; source: ImportSource; items: VideoCandidate[] }
   | { type: "channels:fill" }
   | { type: "channel:context"; channelId?: string; handle?: string; name?: string }
+  | { type: "watched:list" }
   | { type: "app:sync"; data: ExportFile };
 
 export interface OpenVideoResponse {
@@ -80,6 +81,7 @@ export interface ResponseMap {
   "import:stage": null;
   "channels:fill": null;
   "channel:context": ChannelContext;
+  "watched:list": { videoIds: string[] };
   "app:sync": ExportFile;
 }
 

@@ -7,6 +7,7 @@ import type { VideoInfo } from "@iytdb/core";
 import { channelFromUrl } from "./channel-info";
 import { ChannelRing } from "./channel-ring";
 import { LogBar } from "./log-ui";
+import { setUnwatchedOnly, startWatchedTags } from "./watched-tags";
 import { PlaylistButton, playlistIdFromUrl } from "./playlist-button";
 import { isMiniplayerActive } from "./player";
 import { hideToast, offerResume } from "./resume-toast";
@@ -50,6 +51,8 @@ let channelRing: ChannelRing | null = null;
 
 function handleChannel(): void {
   channelRing?.destroy();
+  // The "show only unwatched" filter belongs to one channel page.
+  setUnwatchedOnly(false);
   channelRing = channelFromUrl(location.href) ? new ChannelRing(location.href) : null;
 }
 
@@ -103,4 +106,5 @@ chrome.runtime.onMessage.addListener((message: { type?: string }, sender, sendRe
   return false;
 });
 
+startWatchedTags();
 handleLocation();

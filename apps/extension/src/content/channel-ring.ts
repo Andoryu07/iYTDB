@@ -3,6 +3,7 @@ import { createId, formatDuration } from "@iytdb/core";
 import { sendToBackground, type ChannelContext } from "../messages";
 import type { ChannelPageInfo } from "./channel-info";
 import { CONTENT_SOURCE, isChannelInfoMessage, type ChannelInfoRequest } from "./protocol";
+import { isUnwatchedOnly, setUnwatchedOnly } from "./watched-tags";
 
 const STYLE = `
 :host { all: initial; }
@@ -11,8 +12,15 @@ const STYLE = `
   display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 3px; border: 0; border-radius: 18px;
   background: var(--pill); color: var(--text); cursor: pointer; margin-left: 8px;
 }
-.ring:hover { background: var(--pill-hover); }
-.floating { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; margin: 0; box-shadow: 0 6px 20px rgba(0,0,0,.3); background: var(--surface); }
+.ring:hover, .filter:hover { background: var(--pill-hover); }
+.group { display: inline-flex; align-items: center; gap: 8px; margin-left: 8px; }
+.group .ring { margin-left: 0; }
+.filter {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 18px;
+  background: var(--pill); color: var(--text); cursor: pointer; font-size: 14px; font-weight: 500; white-space: nowrap;
+}
+.filter[aria-pressed="true"] { background: var(--text); color: var(--surface); }
+.floating { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; margin: 0; padding: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.3); background: var(--surface); border-radius: 24px; }
 svg { width: 30px; height: 30px; transform: rotate(-90deg); flex: none; }
 .track { stroke: var(--track); }
 .bar { stroke: var(--accent); transition: stroke-dashoffset 0.6s ease; }
@@ -141,23 +149,39 @@ export class ChannelRing {
       const id = ctx.channelId;
       button.addEventListener("click", () => void sendToBackground({ type: "dashboard:open", path: `/creators/${encodeURIComponent(id)}` }));
     }
-    this.shadow.replaceChildren(style, button);
+    const filter = document.createElement("button");
+    filter.type = "button";
+    filter.className = "filter";
+    const paintFilter = () => {
+      const on = isUnwatchedOnly();
+      filter.setAttribute("aria-pressed", String(on));
+      filter.textContent = on ? "Show all videos" : "Show only unwatched";
+    };
+    filter.addEventListener("click", () => {
+      setUnwatchedOnly(!isUnwatchedOnly());
+      paintFilter();
+    });
+    paintFilter();
+    const group = document.createElement("span");
+    group.className = "group";
+    group.append(button, filter);
+    this.shadow.replaceChildren(style, group);
   }
 
   private place(): void {
     if (this.stopped || location.href !== this.href) return;
     this.host.style.cssText = `${palette()}display:inline-flex;align-items:center;align-self:center;`;
-    const button = this.shadow.querySelector(".ring");
+    const group = this.shadow.querySelector(".group");
     const row = INSIDE.map((s) => document.querySelector(s)).find(Boolean);
     const anchor = AFTER.map((s) => document.querySelector(s)).find(Boolean);
     if (row) {
-      button?.classList.remove("floating");
+      group?.classList.remove("floating");
       if (this.host.parentElement !== row || row.lastElementChild !== this.host) row.append(this.host);
     } else if (anchor?.parentElement) {
-      button?.classList.remove("floating");
+      group?.classList.remove("floating");
       if (this.host.previousElementSibling !== anchor) anchor.after(this.host);
     } else if (this.host.parentElement !== document.body) {
-      button?.classList.add("floating");
+      group?.classList.add("floating");
       document.body.append(this.host);
     }
   }
