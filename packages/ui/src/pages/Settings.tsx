@@ -1,0 +1,245 @@
+import {
+  demoSnapshot,
+  exportFileName,
+  exportSnapshot,
+  isDemoData,
+  loadSnapshot,
+  mergeSnapshots,
+  parseExport,
+  replaceSnapshot,
+  type Settings as SettingsType,
+  type Snapshot,
+} from "@iytdb/core";
+import { useRef, useState, type ReactNode } from "react";
+import { useSnapshot } from "../data";
+import { downloadText, readFileText } from "../download";
+import { plural } from "../format";
+import { getTheme, setTheme, type ThemeChoice } from "../theme";
+
+function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange(v: boolean): void }) {
+  return (
+    <label className="setting">
+      <span className="stack">
+        <span style={{ fontWeight: 550 }}>{label}</span>
+        {hint && <span className="muted small">{hint}</span>}
+      </span>
+      <input type="checkbox" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}
+
+function counts(s: Snapshot): string {
+  return `${plural(s.videos.length, "video")}, ${plural(s.sessions.length, "session")}, ${plural(s.diary.length, "diary entry", "diary entries")}`;
+}
+
+export function Settings({ extra }: { extra?: ReactNode }) {
+  const { data, store, mutate } = useSnapshot();
+  const settings = data.settings;
+  const [theme, setThemeState] = useState<ThemeChoice>(getTheme);
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const [pending, setPending] = useState<Snapshot | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const update = (patch: Partial<SettingsType>) => mutate((s) => s.putSettings({ ...settings, ...patch }));
+
+  const exportData = async () => {
+    const snapshot = await loadSnapshot(store);
+    downloadText(exportFileName(), JSON.stringify(exportSnapshot(snapshot)));
+    setMessage({ text: `Exported ${counts(snapshot)}.` });
+  };
+
+  const pickFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const parsed = parseExport(await readFileText(file));
+      setPending(parsed);
+      setMessage({ text: `${file.name}: ${counts(parsed)}. Merge it with your data or replace everything?` });
+    } catch (err) {
+      setMessage({ text: err instanceof Error ? err.message : String(err), error: true });
+    } finally {
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
+
+  const applyImport = async (mode: "merge" | "replace") => {
+    if (!pending) return;
+    const incoming = pending;
+    await mutate(async (s) => {
+      const current = await loadSnapshot(s);
+      await replaceSnapshot(s, mode === "merge" ? mergeSnapshots(current, incoming) : { ...incoming, settings: current.settings });
+    });
+    setPending(null);
+    setMessage({ text: mode === "merge" ? "Import merged into your history." : "Your history was replaced by the import." });
+  };
+
+  const loadDemo = () =>
+    mutate((s) => replaceSnapshot(s, { ...demoSnapshot(Date.now()), settings })).then(() => setMessage({ text: "Demo data loaded." }));
+
+  const removeDemo = () =>
+    mutate(async (s) => {
+      const current = await loadSnapshot(s);
+      const isDemo = (id: string) => id.startsWith("demo");
+      await replaceSnapshot(s, {
+        channels: current.channels.filter((c) => !isDemo(c.id)),
+        videos: current.videos.filter((v) => !isDemo(v.id)),
+        sessions: current.sessions.filter((x) => !isDemo(x.videoId)),
+        progress: current.progress.filter((p) => !isDemo(p.videoId)),
+        diary: current.diary.filter((e) => !isDemo(e.videoId)),
+        settings: current.settings,
+      });
+    }).then(() => setMessage({ text: "Demo data removed." }));
+
+  const clearAll = async () => {
+    if (!window.confirm("Delete your entire watch history, resume points and diary? Consider exporting first.")) return;
+    await mutate(async (s) => {
+      await s.clear();
+      await s.putSettings(settings);
+    });
+    setMessage({ text: "All data deleted." });
+  };
+
+  return (
+    <>
+      <div className="page-header">
+        <h1>Settings</h1>
+      </div>
+
+      <section className="card">
+        <div className="section-head" style={{ padding: "14px 16px 0" }}>
+          <h2>Tracking</h2>
+        </div>
+        <div className="settings">
+          <Toggle
+            label="Offer to resume videos"
+            hint="When you reopen a video you didn't finish, offer to continue where you left off."
+            checked={settings.resumeEnabled}
+            onChange={(v) => void update({ resumeEnabled: v })}
+          />
+          <Toggle
+            label="Resume automatically"
+            hint="Jump straight to the saved position instead of asking."
+            checked={settings.autoResume}
+            onChange={(v) => void update({ autoResume: v })}
+          />
+          <label className="setting">
+            <span className="stack">
+              <span style={{ fontWeight: 550 }}>Remember positions after</span>
+              <span className="muted small">Don't offer to resume videos stopped earlier than this.</span>
+            </span>
+            <select className="select" value={settings.minResumeSec} onChange={(e) => void update({ minResumeSec: Number(e.target.value) })}>
+              {[10, 30, 60, 120, 300].map((s) => (
+                <option key={s} value={s}>
+                  {s < 60 ? `${s} seconds` : `${s / 60} min`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Toggle
+            label="Log finished videos in the diary"
+            hint="Adds a diary entry automatically when you reach the end of a video."
+            checked={settings.autoDiary}
+            onChange={(v) => void update({ autoDiary: v })}
+          />
+          <Toggle label="Track Shorts" checked={settings.trackShorts} onChange={(v) => void update({ trackShorts: v })} />
+          <label className="setting">
+            <span className="stack">
+              <span style={{ fontWeight: 550 }}>Device name</span>
+              <span className="muted small">Shown next to sessions, handy when merging history from several devices.</span>
+            </span>
+            <input
+              className="input"
+              defaultValue={settings.deviceName ?? ""}
+              placeholder="e.g. Laptop"
+              onBlur={(e) => {
+                const deviceName = e.target.value.trim();
+                const { deviceName: _old, ...rest } = settings;
+                void mutate((s) => s.putSettings(deviceName ? { ...rest, deviceName } : rest));
+              }}
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className="card section">
+        <div className="section-head" style={{ padding: "14px 16px 0" }}>
+          <h2>Appearance</h2>
+        </div>
+        <div className="settings">
+          <div className="setting">
+            <span style={{ fontWeight: 550 }}>Theme</span>
+            <div className="segmented" role="group" aria-label="Theme">
+              {(["system", "light", "dark"] as ThemeChoice[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={theme === t}
+                  onClick={() => {
+                    setTheme(t);
+                    setThemeState(t);
+                  }}
+                >
+                  {t[0]!.toUpperCase() + t.slice(1)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {extra}
+
+      <section className="card section">
+        <div className="section-head" style={{ padding: "14px 16px 0" }}>
+          <h2>Your data</h2>
+          <span className="muted small">{counts(data)}</span>
+        </div>
+        <div className="settings">
+          <p className="muted" style={{ margin: 0 }}>
+            Everything stays on this device. Export a backup, or move your history between devices by exporting on one and importing
+            (merging) on the other.
+          </p>
+          <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+            <button type="button" className="btn primary" onClick={() => void exportData()}>
+              Export (JSON)
+            </button>
+            <button type="button" className="btn" onClick={() => fileInput.current?.click()}>
+              Import…
+            </button>
+            <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={(e) => void pickFile(e.target.files?.[0])} />
+            {data.sessions.length === 0 && (
+              <button type="button" className="btn" onClick={() => void loadDemo()}>
+                Try with demo data
+              </button>
+            )}
+            {isDemoData(data) && (
+              <button type="button" className="btn" onClick={() => void removeDemo()}>
+                Remove demo data
+              </button>
+            )}
+            <button type="button" className="btn ghost danger" onClick={() => void clearAll()}>
+              Delete all data
+            </button>
+          </div>
+          {message && (
+            <div className={message.error ? "notice error" : "notice"} role="status">
+              {message.text}
+              {pending && (
+                <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                  <button type="button" className="btn primary small" onClick={() => void applyImport("merge")}>
+                    Merge
+                  </button>
+                  <button type="button" className="btn small" onClick={() => void applyImport("replace")}>
+                    Replace
+                  </button>
+                  <button type="button" className="btn ghost small" onClick={() => (setPending(null), setMessage(null))}>
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}

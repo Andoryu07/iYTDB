@@ -145,3 +145,26 @@ describe("continue watching", () => {
     expect((await store.getAll("progress")).filter((p) => p.completed).length).toBeGreaterThan(0);
   });
 });
+
+describe("settings", () => {
+  it("updates tracking settings and loads demo data", async () => {
+    const { container, store } = await mount(false);
+    await goTo("/settings");
+    const { act } = await import("react");
+    const autoResume = [...container.querySelectorAll("label.setting")].find((l) => l.textContent?.includes("Resume automatically"))!;
+    await act(async () => {
+      autoResume.querySelector("input")!.click();
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect((await store.getSettings()).autoResume).toBe(true);
+
+    const demo = [...container.querySelectorAll("button")].find((b) => b.textContent === "Try with demo data")!;
+    await act(async () => {
+      demo.click();
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect((await store.getAll("sessions")).length).toBeGreaterThan(0);
+    expect((await store.getSettings()).autoResume).toBe(true);
+    expect(container.textContent).toContain("Remove demo data");
+  });
+});

@@ -1,5 +1,5 @@
 import type { Store } from "@iytdb/core";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { BookIcon, ClockIcon, GearIcon, HomeIcon, PlayIcon, UsersIcon } from "./components/icons";
 import { Empty } from "./components/common";
 import { DataProvider, useData } from "./data";
@@ -9,8 +9,10 @@ import { Creators } from "./pages/Creators";
 import { Diary } from "./pages/Diary";
 import { History } from "./pages/History";
 import { Overview } from "./pages/Overview";
+import { Settings } from "./pages/Settings";
 import { VideoPage } from "./pages/VideoPage";
 import { Router, useHashPath, type Route } from "./router";
+import { applyTheme } from "./theme";
 
 export interface DashboardProps {
   store: Store;
@@ -29,7 +31,7 @@ const NAV = [
   { to: "/settings", label: "Settings", icon: <GearIcon /> },
 ];
 
-export const routes: Route[] = [
+const baseRoutes: Route[] = [
   { path: "/", render: () => <Overview /> },
   { path: "/continue", render: () => <Continue /> },
   { path: "/creators", render: () => <Creators /> },
@@ -58,21 +60,23 @@ function Nav({ logoSrc }: { logoSrc?: string | undefined }) {
   );
 }
 
-function Content() {
+function Content({ settingsExtra }: { settingsExtra?: ReactNode }) {
   const { data, error } = useData();
   if (error) return <Empty title="Could not load your data">{error.message}</Empty>;
   if (!data) return <div className="empty">Loading…</div>;
+  const routes = [...baseRoutes, { path: "/settings", render: () => <Settings extra={settingsExtra} /> }];
   return <Router routes={routes} fallback={<Empty title="Page not found" />} />;
 }
 
-export function Dashboard({ store, logoSrc }: DashboardProps) {
+export function Dashboard({ store, logoSrc, settingsExtra }: DashboardProps) {
+  useEffect(() => applyTheme(), []);
   return (
     <DataProvider store={store}>
       <div className="iytdb">
         <div className="shell">
           <Nav logoSrc={logoSrc} />
           <main className="main">
-            <Content />
+            <Content settingsExtra={settingsExtra} />
           </main>
         </div>
       </div>
