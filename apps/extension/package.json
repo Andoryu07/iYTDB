@@ -8,7 +8,8 @@
     "build:chrome": "node scripts/build.mjs --browser=chrome",
     "build:firefox": "node scripts/build.mjs --browser=firefox",
     "watch": "node scripts/build.mjs --browser=chrome --watch",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "test:e2e": "npm run build:chrome && node test/e2e/tracking.e2e.mjs"
   },
   "dependencies": {
     "@iytdb/core": "*"

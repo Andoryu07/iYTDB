@@ -21,6 +21,11 @@ export function buildManifest(browser: TargetBrowser, version: string): Record<s
         run_at: "document_start",
         world: "MAIN",
       },
+      {
+        matches: YOUTUBE_MATCHES,
+        js: ["content.js"],
+        run_at: "document_idle",
+      },
     ],
   };
 

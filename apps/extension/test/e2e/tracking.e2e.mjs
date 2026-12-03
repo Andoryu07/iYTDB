@@ -1,0 +1,75 @@
+// End-to-end check: loads the built Chrome extension, opens a mocked YouTube
+// watch page, plays it and verifies that the background recorded the watch.
+//   npm run build:chrome && node test/e2e/tracking.e2e.mjs
+import { createRequire } from "node:module";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+import { fakeWatchPage } from "./fake-youtube.mjs";
+
+// Resolved with require so a globally installed Playwright works too.
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const extPath = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "dist", "chrome");
+const userDataDir = mkdtempSync(join(tmpdir(), "iytdb-e2e-"));
+const VIDEO_ID = "e2eVideo001";
+
+const context = await chromium.launchPersistentContext(userDataDir, {
+  headless: true,
+  // The full Chromium build (not headless shell) is needed for extensions.
+  channel: "chromium",
+  args: [`--disable-extensions-except=${extPath}`, `--load-extension=${extPath}`, "--autoplay-policy=no-user-gesture-required"],
+});
+
+await context.route("https://www.youtube.com/**", (route) => {
+  const url = new URL(route.request().url());
+  if (url.pathname === "/watch") {
+    return route.fulfill({ contentType: "text/html", body: fakeWatchPage({ videoId: url.searchParams.get("v") }) });
+  }
+  return route.fulfill({ status: 204, body: "" });
+});
+
+let [worker] = context.serviceWorkers();
+worker ??= await context.waitForEvent("serviceworker");
+const extensionId = new URL(worker.url()).host;
+
+async function readDb() {
+  return worker.evaluate(async () => {
+    const db = await new Promise((res, rej) => {
+      const r = indexedDB.open("iytdb");
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const all = (name) =>
+      new Promise((res) => {
+        const req = db.transaction(name).objectStore(name).getAll();
+        req.onsuccess = () => res(req.result);
+      });
+    const out = { channels: await all("channels"), videos: await all("videos"), sessions: await all("sessions"), progress: await all("progress"), diary: await all("diary") };
+    db.close();
+    return out;
+  });
+}
+
+const page = await context.newPage();
+page.on("console", (m) => m.type() !== "debug" && console.log("[page]", m.text()));
+await page.goto(`https://www.youtube.com/watch?v=${VIDEO_ID}`);
+await page.evaluate(() => window.__play());
+await page.waitForTimeout(13_000);
+await page.evaluate(() => window.__pause());
+await page.waitForTimeout(1500);
+
+const data = await readDb();
+console.log(JSON.stringify(data, null, 2));
+assert.equal(data.videos[0]?.id, VIDEO_ID);
+assert.equal(data.videos[0]?.durationSec, 600);
+assert.equal(data.channels[0]?.id, "UCfakechannel000000000");
+assert.equal(data.channels[0]?.handle, "@fakecreator");
+assert.equal(data.sessions.length, 1);
+assert.ok(data.sessions[0].watchedSec >= 8, "watched time recorded");
+assert.ok(data.progress[0].positionSec >= 8, "resume position recorded");
+
+await context.close();
+console.log(`OK (extension ${extensionId})`);
