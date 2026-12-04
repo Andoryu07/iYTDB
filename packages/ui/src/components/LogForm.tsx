@@ -2,10 +2,12 @@ import { toDayKey, type LogValues, type Rating } from "@iytdb/core";
 import { useState, type ReactNode } from "react";
 import { HeartIcon } from "./icons";
 import { StarInput } from "./StarInput";
+import { TagInput } from "./TagInput";
 
 export interface LogFormValues extends LogValues {
   rewatch: boolean;
   note: string;
+  tags: string[];
 }
 
 export interface LogFormProps {
@@ -14,16 +16,18 @@ export interface LogFormProps {
   onCancel?(): void;
   onDelete?(): void;
   submitLabel?: string;
+  /** Tags used before, offered while typing. */
+  tagSuggestions?: string[];
   /** Rendered above the fields (e.g. a video picker). */
   children?: ReactNode;
 }
 
 export function emptyLogValues(overrides: Partial<LogFormValues> = {}): LogFormValues {
-  return { watchedOn: toDayKey(Date.now()), liked: false, rewatch: false, note: "", ...overrides };
+  return { watchedOn: toDayKey(Date.now()), liked: false, rewatch: false, note: "", tags: [], ...overrides };
 }
 
 /** Date, half-star rating, like, rewatch and notes: the fields of a diary log. */
-export function LogForm({ initial, onSubmit, onCancel, onDelete, submitLabel = "Save", children }: LogFormProps) {
+export function LogForm({ initial, onSubmit, onCancel, onDelete, submitLabel = "Save", tagSuggestions = [], children }: LogFormProps) {
   const [values, setValues] = useState<LogFormValues>(initial);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -65,6 +69,10 @@ export function LogForm({ initial, onSubmit, onCancel, onDelete, submitLabel = "
       <label className="row small">
         <input type="checkbox" checked={values.rewatch} onChange={(e) => set({ rewatch: e.target.checked })} /> I've watched this before
       </label>
+      <div className="stack">
+        <span className="muted small">Tags</span>
+        <TagInput value={values.tags} onChange={(tags) => set({ tags })} suggestions={tagSuggestions} />
+      </div>
       <label className="stack">
         <span className="muted small">Notes</span>
         <textarea className="textarea" rows={3} value={values.note} onChange={(e) => set({ note: e.target.value })} placeholder="What did you think?" />

@@ -400,3 +400,13 @@
 .chip-x { border: 0; background: transparent; color: var(--text-3); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 0 0 2px; }
 .chip-x:hover { color: var(--danger); }
 .category-row .share { flex: 1; }
+
+/* ---------- Tags ---------- */
+.tag-input { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; min-height: 42px; background: var(--field-inset); border: 1px solid transparent; }
+.tag-input:focus-within { border-color: var(--accent); }
+.tag-draft { flex: 1; min-width: 100px; border: 0; background: transparent; outline: none; font-size: 15px; padding: 4px 2px; }
+.tag-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; background: var(--accent-soft); color: var(--accent-ink); font: 700 0.75rem/1.4 var(--font-mono); }
+.entry-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.entry-tags span { font: 500 0.7rem/1.4 var(--font-mono); color: var(--accent-ink); }
+.tag-filter { margin: 4px 0 6px; }
+.tag-filter .chip { font-family: var(--font-mono); font-size: 0.75rem; text-transform: none; }

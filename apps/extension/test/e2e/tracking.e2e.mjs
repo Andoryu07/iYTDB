@@ -96,6 +96,7 @@ await logBar.getByRole("button", { name: "＋ Log" }).click();
 await logBar.getByRole("button", { name: "4 stars" }).click();
 await logBar.getByRole("button", { name: "♡ Like" }).click();
 await logBar.locator("textarea").fill("Great one");
+await logBar.getByLabel("Tags").fill("Lore, comfort watch");
 await logBar.getByRole("button", { name: "Save" }).click();
 await logBar.getByRole("button", { name: /Logged/ }).waitFor();
 await logBar.getByText("1 watched from this creator").waitFor();
@@ -105,6 +106,7 @@ assert.equal(afterLog.diary[0].videoId, VIDEO_ID);
 assert.equal(afterLog.diary[0].rating, 4);
 assert.equal(afterLog.diary[0].liked, true);
 assert.equal(afterLog.diary[0].note, "Great one");
+assert.deepEqual(afterLog.diary[0].tags, ["lore", "comfort watch"]);
 const loggedTotal = afterLog.sessions.filter((x) => x.videoId === VIDEO_ID).reduce((sum, x) => sum + x.watchedSec, 0);
 assert.ok(Math.abs(loggedTotal - 600) <= 2, `logging counts the full length (got ${loggedTotal}s)`);
 if (process.env.SCREENSHOT_DIR) {

@@ -1,4 +1,4 @@
-import { deleteDiaryLog, saveDiaryLog, type DiaryEntry } from "@iytdb/core";
+import { deleteDiaryLog, saveDiaryLog, tagCounts, type DiaryEntry } from "@iytdb/core";
 import { useEffect, useRef, useState } from "react";
 import { useSnapshot } from "../data";
 import { emptyLogValues, LogForm } from "./LogForm";
@@ -29,6 +29,7 @@ export function DiaryEditor({ entry, videoId, onClose }: DiaryEditorProps) {
         liked: entry.liked ?? false,
         rewatch: entry.rewatch,
         note: entry.note ?? "",
+        tags: entry.tags ?? [],
         ...(entry.rating ? { rating: entry.rating } : {}),
       })
     : emptyLogValues({ rewatch: !!targetVideo && data.diary.some((e) => e.videoId === targetVideo) });
@@ -37,6 +38,7 @@ export function DiaryEditor({ entry, videoId, onClose }: DiaryEditorProps) {
     <dialog ref={dialog} className="dialog" onClose={onClose} onCancel={onClose} aria-labelledby="diary-editor-title">
       <LogForm
         initial={initial}
+        tagSuggestions={tagCounts(data.diary).map((t) => t.tag)}
         onCancel={onClose}
         {...(entry
           ? {

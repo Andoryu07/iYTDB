@@ -35,7 +35,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
 .video .title { font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .muted { color: var(--muted); font-size: 12px; }
 label.field { display: flex; flex-direction: column; gap: 4px; }
-input[type="date"], textarea {
+input[type="date"], input[type="text"], textarea {
   font: inherit; color: inherit; background: var(--input); border: 1px solid transparent; border-radius: 0; padding: 9px 11px; width: 100%;
 }
 textarea { resize: vertical; min-height: 64px; }
@@ -158,12 +158,14 @@ export function openLogDialog({ info, context, entry, container, onSaved, onLogA
   }, values.liked ? "♥ Liked" : "♡ Like");
   const rewatchBox = h("input", { type: "checkbox", checked: rewatch, onChange: (e: Event) => (rewatch = (e.target as HTMLInputElement).checked) });
   const note = h("textarea", { placeholder: "What did you think?", rows: 3, onInput: (e: Event) => (values.note = (e.target as HTMLTextAreaElement).value) });
+  const tagsInput = h("input", { type: "text", placeholder: "e.g. lore, comfort watch", value: (entry?.tags ?? []).join(", "), "aria-label": "Tags" });
   note.value = values.note ?? "";
 
   const save = async () => {
     if (!values.watchedOn) return void (error.textContent = "Pick a date.");
     try {
-      const saved = await sendToBackground({ type: "diary:save", info, values: { ...values, rewatch }, ...(entry ? { entryId: entry.id } : {}) });
+      const tags = tagsInput.value.split(",").map((t) => t.trim()).filter(Boolean);
+      const saved = await sendToBackground({ type: "diary:save", info, values: { ...values, rewatch, tags }, ...(entry ? { entryId: entry.id } : {}) });
       close();
       onSaved(saved);
     } catch (err) {
@@ -211,6 +213,7 @@ export function openLogDialog({ info, context, entry, container, onSaved, onLogA
         { className: "history muted" },
         ...earlier.slice(0, 3).map((e) => h("li", {}, `Logged ${formatDay(e.watchedOn)}${e.rating ? ` · ${ratingStars(e.rating)}` : ""}${e.liked ? " · ♥" : ""}`)),
       ),
+    h("label", { className: "field" }, h("span", { className: "muted" }, "Tags (comma separated)"), tagsInput),
     h("label", { className: "field" }, h("span", { className: "muted" }, "Notes"), note),
     error,
     h(

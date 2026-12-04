@@ -1,4 +1,4 @@
-import { formatDuration, parseVideoUrl, ratingStars, thumbnailUrl, toDayKey, type Snapshot, type VideoInfo } from "@iytdb/core";
+import { formatDuration, parseVideoUrl, tagCounts, ratingStars, thumbnailUrl, toDayKey, type Snapshot, type VideoInfo } from "@iytdb/core";
 import { emptyLogValues, formatDay, LogForm, plural } from "@iytdb/ui";
 import { useCallback, useEffect, useState } from "react";
 import { sendToBackground, type VideoContext } from "../messages";
@@ -94,9 +94,10 @@ export function NowWatching({ data, openDashboard }: { data: Snapshot; openDashb
           <LogForm
             initial={
               target
-                ? emptyLogValues({ watchedOn: target.watchedOn, liked: target.liked ?? false, rewatch: target.rewatch, note: target.note ?? "", ...(target.rating ? { rating: target.rating } : {}) })
+                ? emptyLogValues({ watchedOn: target.watchedOn, liked: target.liked ?? false, rewatch: target.rewatch, note: target.note ?? "", tags: target.tags ?? [], ...(target.rating ? { rating: target.rating } : {}) })
                 : emptyLogValues({ rewatch: (context?.entries.length ?? 0) > 0 })
             }
+            tagSuggestions={tagCounts(data.diary).map((t) => t.tag)}
             onCancel={() => setEditing(false)}
             onSubmit={async (values) => {
               await sendToBackground({ type: "diary:save", info, values, ...(target ? { entryId: target.id } : {}) });

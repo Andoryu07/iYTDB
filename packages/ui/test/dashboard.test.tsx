@@ -202,3 +202,23 @@ describe("categories", () => {
     expect(container.querySelectorAll(".creator-row")).toHaveLength(1);
   });
 });
+
+describe("diary tags", () => {
+  it("shows tags on entries and filters by tag", async () => {
+    const { container, store } = await mount(true);
+    const [first, second] = await store.getAll("diary");
+    await store.put("diary", { ...first!, tags: ["lore"] });
+    await store.put("diary", { ...second!, tags: ["lore", "horror"] });
+    await goTo("/diary");
+    const { act } = await import("react");
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    const chip = [...container.querySelectorAll(".tag-filter button")].find((b) => b.textContent?.startsWith("#lore"))!;
+    expect(chip.textContent).toContain("2");
+    await act(async () => chip.click());
+    expect(container.querySelectorAll(".diary-row")).toHaveLength(2);
+    expect(container.textContent).toContain("#horror");
+  });
+});

@@ -1,4 +1,4 @@
-import { dayKeyToDate, diaryStats, formatTimestamp, groupDiaryByMonth, ratingStars, sortDiary, toDayKey, type DiaryEntry } from "@iytdb/core";
+import { dayKeyToDate, diaryStats, tagCounts, formatTimestamp, groupDiaryByMonth, ratingStars, sortDiary, toDayKey, type DiaryEntry } from "@iytdb/core";
 import { useMemo, useState } from "react";
 import { ActivityCalendar } from "../components/ActivityCalendar";
 import { ChannelLink, Empty, Thumbnail, VideoLink } from "../components/common";
@@ -20,6 +20,8 @@ export function Diary() {
   const [editing, setEditing] = useState<DiaryEntry | "new" | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [year, setYear] = useState<string>("all");
+  const [tag, setTag] = useState<string | null>(null);
+  const tags = useMemo(() => tagCounts(data.diary), [data]);
 
   const thisYear = toDayKey(Date.now()).slice(0, 4);
   const stats = useMemo(() => diaryStats(data.diary), [data]);
@@ -31,10 +33,11 @@ export function Diary() {
         data.diary.filter(
           (e) =>
             inYear(e) &&
+            (!tag || (e.tags ?? []).includes(tag)) &&
             (filter === "all" || (filter === "rated" && e.rating) || (filter === "liked" && e.liked) || (filter === "rewatch" && e.rewatch)),
         ),
       ),
-    [data, filter, year],
+    [data, filter, year, tag],
   );
 
   const highestRated = useMemo(() => {
@@ -137,6 +140,16 @@ export function Diary() {
             )}
           </div>
 
+          {tags.length > 0 && (
+            <div className="chips tag-filter" role="group" aria-label="Tag">
+              {tags.slice(0, 20).map((t) => (
+                <button key={t.tag} type="button" className="chip" aria-pressed={tag === t.tag} onClick={() => setTag(tag === t.tag ? null : t.tag)}>
+                  #{t.tag} <span className="muted">{t.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {months.length === 0 && <Empty title="No entries">Nothing logged for this filter.</Empty>}
 
           {months.map((m) => (
@@ -193,6 +206,13 @@ export function Diary() {
                             </>
                           ) : null}
                           {e.rewatch && <span className="tag">Rewatch</span>}
+                          {e.tags?.length ? (
+                            <span className="entry-tags">
+                              {e.tags.map((t) => (
+                                <span key={t}>#{t}</span>
+                              ))}
+                            </span>
+                          ) : null}
                         </div>
                       </div>
                       <div className="diary-icons">
