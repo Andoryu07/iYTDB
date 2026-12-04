@@ -18,3 +18,5 @@ export * from "./categories";
 export * from "./lists";
 export * from "./goals";
 export * from "./recap";
+export * from "./crypto";
+export * from "./gist-sync";
