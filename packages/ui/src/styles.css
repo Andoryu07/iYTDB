@@ -467,3 +467,7 @@
 .recap-best { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .recap-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-top: 12px; background: var(--accent-soft); }
 .recap-link strong { font-family: var(--font-display); font-size: 1.1rem; letter-spacing: -0.02em; }
+
+/* ---------- Log a link ---------- */
+.log-link { padding: 16px; display: flex; flex-direction: column; gap: 16px; max-width: 640px; }
+.log-link-thumb { width: 200px; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--surface-2); }

@@ -10,6 +10,7 @@ import { Diary } from "./pages/Diary";
 import { History } from "./pages/History";
 import { ListPage } from "./pages/ListPage";
 import { Lists } from "./pages/Lists";
+import { LogLink } from "./pages/LogLink";
 import { Overview } from "./pages/Overview";
 import { Recap } from "./pages/Recap";
 import { Settings } from "./pages/Settings";
@@ -54,6 +55,7 @@ const baseRoutes: Route[] = [
   { path: "/diary", render: () => <Diary /> },
   { path: "/lists", render: () => <Lists /> },
   { path: "/recap", render: () => <Recap /> },
+  { path: "/log", render: () => <LogLink /> },
   { path: "/lists/:id", render: ({ id }) => <ListPage listId={id!} /> },
   { path: "/videos/:id", render: ({ id }) => <VideoPage videoId={id!} /> },
   { path: "/welcome", render: () => <Welcome /> },

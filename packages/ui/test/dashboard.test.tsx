@@ -331,3 +331,36 @@ describe("encrypted sync settings", () => {
     }
   }, 15_000);
 });
+
+describe("log a video by link", () => {
+  it("finds the link in shared text, looks the video up and logs it", async () => {
+    const { videoFromSharedText } = await import("../src");
+    expect(videoFromSharedText("Watch this! https://youtu.be/abcDEF12345?si=xyz")).toBe("abcDEF12345");
+    expect(videoFromSharedText("https://m.youtube.com/watch?v=abcDEF12345&feature=share")).toBe("abcDEF12345");
+    expect(videoFromSharedText("no link here")).toBeNull();
+
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ title: "Shared from the app", author_name: "Phone Creator", author_url: "https://www.youtube.com/@phonecreator" }))) as typeof fetch;
+    try {
+      const { container, store } = await mount(false);
+      await goTo(`/log?u=${encodeURIComponent("Look https://youtu.be/abcDEF12345?si=1")}`);
+      const { act } = await import("react");
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      expect(container.textContent).toContain("Shared from the app");
+      expect(container.textContent).toContain("Phone Creator");
+      await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="4 stars"]')!.click());
+      await act(async () => {
+        container.querySelector(".log-link form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      expect(container.textContent).toContain("Logged in your diary");
+      expect((await store.getAll("diary"))[0]).toMatchObject({ videoId: "abcDEF12345", rating: 4 });
+      expect(await store.get("videos", "abcDEF12345")).toMatchObject({ title: "Shared from the app", channelId: "@phonecreator" });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+});

@@ -6,6 +6,7 @@ import { DiaryEditor } from "../components/DiaryEditor";
 import { HeartIcon, NoteIcon, RepeatIcon } from "../components/icons";
 import { useSnapshot } from "../data";
 import { formatMonth } from "../format";
+import { navigate } from "../router";
 
 type Filter = "all" | "rated" | "liked" | "rewatch";
 const FILTERS: [Filter, string][] = [
@@ -92,9 +93,14 @@ export function Diary() {
           <h1>Diary</h1>
           <p>What you watched and when. Finished videos are added automatically.</p>
         </div>
-        <button type="button" className="btn primary" onClick={() => setEditing("new")} disabled={data.videos.length === 0}>
-          + Log
-        </button>
+        <div className="row" style={{ gap: 8 }}>
+          <button type="button" className="btn" onClick={() => navigate("/log")}>
+            Log a link
+          </button>
+          <button type="button" className="btn primary" onClick={() => setEditing("new")} disabled={data.videos.length === 0}>
+            + Log
+          </button>
+        </div>
       </div>
 
       <div className="diary-layout">
