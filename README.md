@@ -39,7 +39,14 @@ Everything stays on your device. There is no account and no server.
   previous period, top creators, videos and categories, highlights and your highest rated videos.
 - **Log from anywhere** – a *Log* button on YouTube watch pages and a *Now watching* card in the
   toolbar popup add the current video to the diary (date, rating, like, rewatch, notes). Logging a
-  video counts its full length as watched that day, whatever tracking caught.
+  video counts its full length as watched that day, whatever tracking caught. Video menus (⋮) on
+  YouTube's home, search and channel pages get *Log in iYTDB* and *Save to iYTDB list*, and any
+  link can be logged from the dashboard's *Log a link* page.
+- **Log at the end** – when a video finishes, iYTDB stops YouTube from playing the next one and
+  opens the log dialog (can be turned off in Settings).
+- **Android app** – the dashboard as an app that also tracks what you watch in the YouTube app
+  (through Android's media notifications, with your permission) and appears in the YouTube app's
+  *Share* menu to log a video. On iPhone, the installable web app accepts shared links instead.
 - **Bulk-add liked videos** – on your *Liked videos* page (or any playlist) click *Add to iYTDB
   diary*. iYTDB collects the whole list and opens a review page where you choose which videos to
   log and set their dates, ratings, likes and notes before saving.
@@ -64,6 +71,7 @@ packages/
 apps/
   extension/   Manifest V3 extension for Chrome, Edge and Firefox (desktop and Android)
   app/         installable web app (PWA) for desktop and mobile, works offline
+  mobile/      Android app (Capacitor) wrapping the app, with YouTube app tracking and sharing
 ```
 
 The packages are plain TypeScript consumed from source, so there is no separate build step for them.
@@ -115,6 +123,25 @@ The extension syncs with the app hosted at `https://andoryu07.github.io/iYTDB/` 
 the repository and deploy the contents of `apps/app/dist`. Development builds of the extension
 (`npm run watch -w @iytdb/extension`, or `--dev-app`) also sync with the app on `localhost`.
 
+### Android app
+
+Every push builds a debug APK in GitHub Actions: open the latest run under *Actions*, download
+the **iytdb-android-apk** artifact, unzip it and install `app-debug.apk` on the phone (allow
+installing from unknown sources). To build it yourself you need JDK 21 and the Android SDK:
+
+```bash
+npm run build -w @iytdb/app
+```
+
+```bash
+cd apps/mobile && npx cap sync android && cd android && ./gradlew assembleDebug
+```
+
+In the app, *Settings → YouTube app tracking → Allow access* grants notification access, which
+lets iYTDB see the title, channel and position of what plays in the YouTube app. The app doesn't
+report video ids, so iYTDB matches each watch through YouTube search when you open iYTDB. See
+[TESTING.md](TESTING.md) for step-by-step checks of every feature, including the phone.
+
 ## Development
 
 ```bash
@@ -162,5 +189,6 @@ include the licence texts.
 Ideas for what comes next:
 
 - Import from Google Takeout watch history
-- Native wrappers: Tauri for desktop, Capacitor for Android/iOS, Safari extension for iOS/macOS
+- Native wrappers: Tauri for desktop, Safari extension for iOS/macOS
+- A signed release build of the Android app
 - Publishing the extension to the Chrome Web Store and addons.mozilla.org
