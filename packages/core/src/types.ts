@@ -12,6 +12,8 @@ export interface Channel {
   name: string;
   handle?: string;
   avatarUrl?: string;
+  /** Categories you gave this creator; when unset, their videos' YouTube categories are used. */
+  categories?: string[];
   /** When the extension last looked up the channel page for missing details. */
   detailsCheckedAt?: number;
   firstSeenAt: number;
@@ -26,6 +28,8 @@ export interface Video {
   durationSec: number;
   kind: VideoKind;
   thumbnailUrl?: string;
+  /** YouTube's category for the video, e.g. "Gaming" or "Education". */
+  category?: string;
   /** When the extension last confirmed which channel uploaded the video. */
   channelCheckedAt?: number;
   firstSeenAt: number;

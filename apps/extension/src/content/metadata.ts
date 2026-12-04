@@ -120,6 +120,7 @@ export function buildVideoInfo(
   if (fromHref.handle) info.channelHandle = fromHref.handle;
   const avatar = raw?.channelAvatarUrl ?? (domTrusted ? dom.avatarUrl : undefined);
   if (avatar) info.channelAvatarUrl = upscaleAvatar(avatar);
+  if (raw?.category) info.category = raw.category;
   return info;
 }
 

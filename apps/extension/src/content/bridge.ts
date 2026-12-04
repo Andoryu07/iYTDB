@@ -17,6 +17,7 @@ import {
 } from "./protocol";
 
 interface YtPlayerResponse {
+  microformat?: { playerMicroformatRenderer?: { category?: string } };
   videoDetails?: {
     videoId?: string;
     title?: string;
@@ -46,6 +47,8 @@ function fromResponse(resp: YtPlayerResponse | undefined): RawPlayerInfo | null 
   if (d.isLive) info.isLive = true;
   const thumb = thumbs.find((t) => (t.width ?? 0) >= 320) ?? thumbs[thumbs.length - 1];
   if (thumb?.url) info.thumbnailUrl = thumb.url;
+  const category = resp?.microformat?.playerMicroformatRenderer?.category;
+  if (category) info.category = category;
   return info;
 }
 

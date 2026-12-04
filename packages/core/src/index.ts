@@ -14,3 +14,4 @@ export * from "./sync";
 export * from "./metadata";
 export * from "./logging";
 export * from "./history";
+export * from "./categories";

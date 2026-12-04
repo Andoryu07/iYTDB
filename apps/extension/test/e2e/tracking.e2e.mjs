@@ -75,6 +75,7 @@ const data = await readDb();
 console.log(JSON.stringify(data, null, 2));
 assert.equal(data.videos[0]?.id, VIDEO_ID);
 assert.equal(data.videos[0]?.durationSec, 600);
+assert.equal(data.videos[0]?.category, "Gaming", "YouTube category saved");
 assert.equal(data.channels[0]?.id, "UCfakechannel000000000");
 assert.equal(data.channels[0]?.handle, "@fakecreator");
 assert.equal(data.channels[0]?.avatarUrl, "https://yt3.ggpht.com/fake-avatar=s176-c-k-c0x00ffffff-no-rj", "profile picture saved");

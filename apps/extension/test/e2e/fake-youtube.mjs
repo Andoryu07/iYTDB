@@ -23,7 +23,7 @@ export function fakeWatchPage({ videoId, title = "Fake video", channelId = "UCfa
     navigationEndpoint: { browseEndpoint: { browseId: ${JSON.stringify(channelId)} } },
     thumbnail: { thumbnails: [{ url: "https://yt3.ggpht.com/fake-avatar=s48-c-k-c0x00ffffff-no-rj", width: 48 }, { url: "https://yt3.ggpht.com/fake-avatar=s88-c-k-c0x00ffffff-no-rj", width: 88 }] },
   };
-  const response = { videoDetails: { videoId: ${JSON.stringify(videoId)}, title: ${JSON.stringify(title)}, author: ${JSON.stringify(author)}, channelId: ${JSON.stringify(channelId)}, lengthSeconds: "${lengthSeconds}" } };
+  const response = { microformat: { playerMicroformatRenderer: { category: "Gaming" } }, videoDetails: { videoId: ${JSON.stringify(videoId)}, title: ${JSON.stringify(title)}, author: ${JSON.stringify(author)}, channelId: ${JSON.stringify(channelId)}, lengthSeconds: "${lengthSeconds}" } };
   player.getPlayerResponse = () => response;
   player.getVideoData = () => ({ video_id: response.videoDetails.videoId, title: response.videoDetails.title, author: response.videoDetails.author });
   const canvas = document.createElement("canvas");

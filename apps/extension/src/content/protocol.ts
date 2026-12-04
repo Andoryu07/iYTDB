@@ -16,6 +16,8 @@ export interface RawPlayerInfo {
   thumbnailUrl?: string;
   /** The channel's profile picture, from the owner section's page data. */
   channelAvatarUrl?: string;
+  /** YouTube's category for the video ("Gaming", "Education"…). */
+  category?: string;
 }
 
 export type BridgeMessage = { source: typeof BRIDGE_SOURCE; type: "player-info"; info: RawPlayerInfo };

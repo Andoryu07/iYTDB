@@ -14,13 +14,13 @@ function mulberry32(seed: number) {
   };
 }
 
-const CREATORS: [string, string, string[]][] = [
-  ["Pixel Kitchen", "@pixelkitchen", ["One-pan pasta in 15 minutes", "Knife skills for beginners", "Why your bread is dense", "Budget meal prep week"]],
-  ["Orbit Lab", "@orbitlab", ["How rockets actually land", "The weirdest moons we know", "Building a backyard telescope", "Time dilation, explained"]],
-  ["Chalk & Code", "@chalkandcode", ["Recursion in 12 minutes", "Big O without the maths", "Build a tiny interpreter", "Git branches visualised"]],
-  ["Trailhead", "@trailhead", ["Solo hike across the ridge", "Ultralight packing list", "Wild camping in the rain"]],
-  ["Synth Garden", "@synthgarden", ["Making a track from one sample", "Analog vs digital synths", "Sound design basics"]],
-  ["Retro Shelf", "@retroshelf", ["Restoring a 90s handheld", "The history of cartridges", "Repairing a broken CRT"]],
+const CREATORS: [string, string, string, string[]][] = [
+  ["Pixel Kitchen", "@pixelkitchen", "Howto & Style", ["One-pan pasta in 15 minutes", "Knife skills for beginners", "Why your bread is dense", "Budget meal prep week"]],
+  ["Orbit Lab", "@orbitlab", "Science & Technology", ["How rockets actually land", "The weirdest moons we know", "Building a backyard telescope", "Time dilation, explained"]],
+  ["Chalk & Code", "@chalkandcode", "Education", ["Recursion in 12 minutes", "Big O without the maths", "Build a tiny interpreter", "Git branches visualised"]],
+  ["Trailhead", "@trailhead", "Travel & Events", ["Solo hike across the ridge", "Ultralight packing list", "Wild camping in the rain"]],
+  ["Synth Garden", "@synthgarden", "Music", ["Making a track from one sample", "Analog vs digital synths", "Sound design basics"]],
+  ["Retro Shelf", "@retroshelf", "Gaming", ["Restoring a 90s handheld", "The history of cartridges", "Repairing a broken CRT"]],
 ];
 
 /**
@@ -34,7 +34,7 @@ export function demoSnapshot(now = Date.now(), days = 45, seed = 7): Snapshot {
 
   const channels: Channel[] = [];
   const videos: Video[] = [];
-  CREATORS.forEach(([name, handle, titles], ci) => {
+  CREATORS.forEach(([name, handle, category, titles], ci) => {
     const channelId = `demo-UC${String(ci).padStart(2, "0")}`;
     channels.push({ id: channelId, name, handle, firstSeenAt: start, updatedAt: start });
     titles.forEach((title, vi) => {
@@ -44,6 +44,7 @@ export function demoSnapshot(now = Date.now(), days = 45, seed = 7): Snapshot {
         channelId,
         durationSec: 240 + Math.floor(rand() * 1800),
         kind: "video",
+        category,
         firstSeenAt: start,
         updatedAt: start,
       });

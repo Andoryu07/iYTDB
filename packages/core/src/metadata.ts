@@ -13,6 +13,8 @@ export interface VideoInfo {
   channelHandle?: string;
   channelAvatarUrl?: string;
   thumbnailUrl?: string;
+  /** YouTube's category for the video. */
+  category?: string;
 }
 
 const isHandle = (id: string) => id.startsWith("@");
@@ -96,6 +98,7 @@ export class MetadataWriter {
       updatedAt: at,
     };
     if (info.thumbnailUrl) video.thumbnailUrl = info.thumbnailUrl;
+    if (info.category) video.category = info.category;
 
     await Promise.all([this.store.put("channels", channel), this.store.put("videos", video)]);
     return { channel, video };

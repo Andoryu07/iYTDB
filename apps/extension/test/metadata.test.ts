@@ -47,11 +47,11 @@ describe("buildVideoInfo", () => {
   it("prefers player data", () => {
     const info = buildVideoInfo(
       url,
-      { videoId: "abcdefghijk", title: "T", author: "A", channelId: "UC1", lengthSeconds: 300 },
+      { videoId: "abcdefghijk", title: "T", author: "A", channelId: "UC1", lengthSeconds: 300, category: "Gaming" },
       { title: "dom", channelName: "A", channelHref: "/@handle" },
       299.5,
     );
-    expect(info).toMatchObject({ title: "T", channelId: "UC1", channelName: "A", channelHandle: "@handle", durationSec: 300 });
+    expect(info).toMatchObject({ title: "T", channelId: "UC1", channelName: "A", channelHandle: "@handle", durationSec: 300, category: "Gaming" });
     expect(isComplete(info)).toBe(true);
   });
 
