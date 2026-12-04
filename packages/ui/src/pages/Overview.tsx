@@ -1,6 +1,7 @@
 import { categoryStats, channelStats, continueWatching, formatDuration, formatTimestamp, ratingStars, sortDiary, summary } from "@iytdb/core";
 import { useMemo } from "react";
 import { DailyChart, HourChart } from "../components/charts";
+import { GoalsCard } from "../components/Goals";
 import { Avatar, ChannelLink, Empty, StatTile, VideoCard, VideoLink } from "../components/common";
 import { useSnapshot } from "../data";
 import { formatDay, plural } from "../format";
@@ -54,6 +55,8 @@ export function Overview() {
         <StatTile label="Videos watched" value={s.videoCount.toLocaleString()} hint={`${s.startedCount.toLocaleString()} started`} />
         <StatTile label="Streak" value={plural(s.streaks.current, "day")} hint={`Longest: ${plural(s.streaks.longest, "day")}`} />
       </div>
+
+      <GoalsCard data={data} />
 
       <div className="section">
         <DailyChart sessions={stats.sessions} />

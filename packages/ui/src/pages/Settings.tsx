@@ -164,6 +164,58 @@ export function Settings({ extra }: { extra?: ReactNode }) {
 
       <section className="card section">
         <div className="section-head" style={{ padding: "14px 16px 0" }}>
+          <h2>Goals</h2>
+        </div>
+        <div className="settings">
+          <label className="setting">
+            <span className="stack">
+              <span style={{ fontWeight: 550 }}>Daily time budget</span>
+              <span className="muted small">See how much of it you've used, and get a gentle reminder on YouTube when it's reached.</span>
+            </span>
+            <select
+              className="select"
+              value={settings.dailyLimitMin ?? 0}
+              onChange={(e) => {
+                const value = Number(e.target.value);
+                const { dailyLimitMin: _old, ...rest } = settings;
+                void mutate((s) => s.putSettings(value > 0 ? { ...rest, dailyLimitMin: value } : rest));
+              }}
+              aria-label="Daily time budget"
+            >
+              <option value={0}>No budget</option>
+              {[15, 30, 45, 60, 90, 120, 180, 240].map((m) => (
+                <option key={m} value={m}>
+                  {m < 60 ? `${m} minutes` : `${m / 60} ${m === 60 ? "hour" : "hours"}`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="setting">
+            <span className="stack">
+              <span style={{ fontWeight: 550 }}>Weekly goal</span>
+              <span className="muted small">Videos to finish or log each week (Monday to Sunday).</span>
+            </span>
+            <input
+              className="input"
+              type="number"
+              min={0}
+              max={100}
+              defaultValue={settings.weeklyGoalVideos ?? ""}
+              placeholder="No goal"
+              aria-label="Weekly goal"
+              style={{ width: 120 }}
+              onBlur={(e) => {
+                const value = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+                const { weeklyGoalVideos: _old, ...rest } = settings;
+                void mutate((s) => s.putSettings(value > 0 ? { ...rest, weeklyGoalVideos: value } : rest));
+              }}
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className="card section">
+        <div className="section-head" style={{ padding: "14px 16px 0" }}>
           <h2>Appearance</h2>
         </div>
         <div className="settings">

@@ -6,6 +6,7 @@ export { ACCENTS, applyTheme, getAccent, getTheme, setAccent, setTheme, THEMES, 
 export { LogForm, emptyLogValues, type LogFormValues, type LogFormProps } from "./components/LogForm";
 export { StarInput } from "./components/StarInput";
 export { TagInput } from "./components/TagInput";
+export { GoalsCard } from "./components/Goals";
 export { Avatar, Thumbnail } from "./components/common";
 export { BulkLog, type BulkLogProps } from "./pages/BulkLog";
 export { Empty } from "./components/common";

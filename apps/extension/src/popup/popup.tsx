@@ -13,7 +13,7 @@ import {
   withPositionTime,
   type Snapshot,
 } from "@iytdb/core";
-import { applyTheme, plural } from "@iytdb/ui";
+import { applyTheme, GoalsCard, plural } from "@iytdb/ui";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { NowWatching } from "./NowWatching";
@@ -74,6 +74,8 @@ function Popup() {
           <strong className="num">{plural(s.streaks.current, "day")}</strong>
         </div>
       </div>
+
+      <GoalsCard data={data} compact />
 
       {today.length > 0 && (
         <section>

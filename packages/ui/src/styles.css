@@ -427,3 +427,15 @@
 .watched-badge { color: #2fe07a; font-weight: 700; }
 :root[data-theme="light"] .watched-badge { color: #0a7d38; }
 @media (max-width: 600px) { .list-actions { max-width: none; width: 100%; justify-content: flex-start; padding-left: 34px; } }
+
+/* ---------- Goals ---------- */
+.goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px; padding: 16px; margin-top: 12px; }
+.goals.compact { padding: 0; margin: 0; gap: 10px; }
+.goal { display: flex; flex-direction: column; gap: 6px; }
+.goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.goal-label { font: 700 0.66rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
+.goal-bar { height: 8px; background: var(--surface-2); overflow: hidden; }
+.goal-bar > span { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
+.goal.over .goal-bar > span { background: #ff9500; }
+.goal.over .goal-head .num { color: #ff9500; }
+.goal.reached .goal-bar > span { background: #2fe07a; }
