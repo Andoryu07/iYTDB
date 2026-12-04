@@ -20,3 +20,4 @@ export * from "./goals";
 export * from "./recap";
 export * from "./crypto";
 export * from "./gist-sync";
+export * from "./youtube-search";
