@@ -97,6 +97,10 @@ export interface Settings {
   /** Track YouTube Shorts as well as regular videos. */
   trackShorts: boolean;
   deviceName?: string;
+  /** Daily watch time budget in minutes; unset or 0 means no budget. */
+  dailyLimitMin?: number;
+  /** Videos to finish or log per week (Monday to Sunday); unset or 0 means no goal. */
+  weeklyGoalVideos?: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
