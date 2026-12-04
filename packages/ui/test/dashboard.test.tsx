@@ -222,3 +222,49 @@ describe("diary tags", () => {
     expect(container.textContent).toContain("#horror");
   });
 });
+
+describe("lists", () => {
+  const typeInto = async (el: HTMLInputElement | HTMLTextAreaElement, text: string) => {
+    const { act } = await import("react");
+    await act(async () => {
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, text);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+
+  it("shows the watch-later queue, creates lists and saves videos with notes", async () => {
+    const { container, store } = await mount(true);
+    const { act } = await import("react");
+    await goTo("/lists");
+    expect(container.textContent).toContain("Watch later");
+    expect(container.textContent).toContain("3 videos");
+
+    await typeInto(container.querySelector<HTMLInputElement>('input[aria-label="List name"]')!, "Space stuff");
+    await act(async () => {
+      container.querySelector(".new-list form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    const created = (await store.getAll("lists")).find((l) => l.name === "Space stuff")!;
+    expect(window.location.hash).toBe(`#/lists/${created.id}`);
+
+    const [session] = await store.getAll("sessions");
+    await goTo(`/videos/${session!.videoId}`);
+    const addButton = [...container.querySelectorAll("button")].find((b) => b.textContent === "+ Add to list")!;
+    await act(async () => addButton.click());
+    const dialog = container.querySelector("dialog")!;
+    const spaceBox = [...dialog.querySelectorAll("label")].find((l) => l.textContent?.includes("Space stuff"))!.querySelector("input")!;
+    await act(async () => spaceBox.click());
+    await typeInto(dialog.querySelector("textarea")!, "watch with friends");
+    await act(async () => {
+      dialog.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    const saved = (await store.get("lists", created.id))!;
+    expect(saved.items).toEqual([expect.objectContaining({ videoId: session!.videoId, note: "watch with friends" })]);
+    expect((await store.get("lists", "watch-later"))!.items.some((i) => i.videoId === session!.videoId)).toBe(true);
+
+    await goTo(`/lists/${created.id}`);
+    expect(container.querySelectorAll(".list-item")).toHaveLength(1);
+  });
+});

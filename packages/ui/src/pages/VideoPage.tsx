@@ -1,6 +1,7 @@
-import { formatDuration, formatTimestamp, progressFraction, ratingStars, sortDiary, type DiaryEntry } from "@iytdb/core";
+import { formatDuration, formatTimestamp, hasVideo, progressFraction, ratingStars, sortDiary, sortLists, type DiaryEntry } from "@iytdb/core";
 import { useMemo, useState } from "react";
 import { Avatar, ChannelLink, Empty, StatTile, Thumbnail, WatchOnYouTube } from "../components/common";
+import { AddToList } from "../components/AddToList";
 import { DiaryEditor } from "../components/DiaryEditor";
 import { useSnapshot } from "../data";
 import { formatDateTime, formatDay, plural } from "../format";
@@ -13,6 +14,8 @@ export function VideoPage({ videoId }: { videoId: string }) {
   const sessions = useMemo(() => data.sessions.filter((s) => s.videoId === videoId).sort((a, b) => b.startedAt - a.startedAt), [data, videoId]);
   const diary = useMemo(() => sortDiary(data.diary.filter((e) => e.videoId === videoId)), [data, videoId]);
   const [editing, setEditing] = useState<DiaryEntry | "new" | null>(null);
+  const [saving, setSaving] = useState(false);
+  const inLists = sortLists(data.lists).filter((l) => hasVideo(l, videoId));
 
   if (!video && sessions.length === 0) {
     return (
@@ -76,6 +79,9 @@ export function VideoPage({ videoId }: { videoId: string }) {
             <button type="button" className="btn" onClick={() => setEditing("new")}>
               + Log in diary
             </button>
+            <button type="button" className="btn" onClick={() => setSaving(true)}>
+              {inLists.length ? `Saved in ${inLists.length === 1 ? inLists[0]!.name : `${inLists.length} lists`}` : "+ Add to list"}
+            </button>
             <button type="button" className="btn ghost danger" onClick={() => void removeVideo()}>
               Remove from history
             </button>
@@ -134,6 +140,7 @@ export function VideoPage({ videoId }: { videoId: string }) {
         </div>
       </section>
 
+      {saving && <AddToList videoId={videoId} onClose={() => setSaving(false)} />}
       {editing && <DiaryEditor videoId={videoId} {...(editing === "new" ? {} : { entry: editing })} onClose={() => setEditing(null)} />}
     </>
   );

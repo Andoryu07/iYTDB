@@ -102,3 +102,13 @@ export const NoteIcon = () => (
     <path d="M8.5 12h7M8.5 16h5" />
   </Icon>
 );
+
+/** Lists: stacked cards with a bookmark corner. */
+export const ListIcon = () => (
+  <Icon>
+    <rect className="duo" x="6" y="3" width="15" height="13" stroke="none" />
+    <path d="M6 3h15v13H6z" />
+    <path d="M3 7v14h14" />
+    <path d="M10 8h7M10 11.5h5" />
+  </Icon>
+);

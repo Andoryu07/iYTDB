@@ -115,8 +115,22 @@ export function demoSnapshot(now = Date.now(), days = 45, seed = 7): Snapshot {
       };
     });
 
-  // A few unwatched videos queued up to watch later.
-  const queued = videos.filter((v) => !progressAt.has(v.id)).slice(0, 3);
+  // A few videos you haven't watched yet, queued up to watch later.
+  const queued: Video[] = [
+    ["demo0Q", 0, "Fresh pasta without a machine"],
+    ["demo1Q", 1, "What's inside a neutron star"],
+    ["demo5Q", 5, "Fixing a Game Boy screen"],
+  ].map(([id, ci, title]) => ({
+    id: String(id).padEnd(11, "x"),
+    title: String(title),
+    channelId: `demo-UC${String(ci).padStart(2, "0")}`,
+    durationSec: 600 + Number(ci) * 120,
+    kind: "video",
+    category: CREATORS[Number(ci)]![2],
+    firstSeenAt: start,
+    updatedAt: start,
+  }));
+  videos.push(...queued);
   const later = newWatchLater(start);
   later.items = queued.map((v, i) => (i === 0 ? { videoId: v.id, addedAt: start, note: "Recommended by a friend" } : { videoId: v.id, addedAt: start }));
   later.updatedAt = now;

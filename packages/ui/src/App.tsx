@@ -1,6 +1,6 @@
 import type { Store } from "@iytdb/core";
 import { useEffect, type ReactNode } from "react";
-import { BookIcon, ClockIcon, GearIcon, HomeIcon, PlayIcon, UsersIcon } from "./components/icons";
+import { BookIcon, ClockIcon, GearIcon, HomeIcon, ListIcon, PlayIcon, UsersIcon } from "./components/icons";
 import { Empty } from "./components/common";
 import { DataProvider, useData } from "./data";
 import { Continue } from "./pages/Continue";
@@ -8,6 +8,8 @@ import { Creator } from "./pages/Creator";
 import { Creators } from "./pages/Creators";
 import { Diary } from "./pages/Diary";
 import { History } from "./pages/History";
+import { ListPage } from "./pages/ListPage";
+import { Lists } from "./pages/Lists";
 import { Overview } from "./pages/Overview";
 import { Settings } from "./pages/Settings";
 import { Welcome } from "./pages/Welcome";
@@ -35,6 +37,7 @@ const NAV = [
   { to: "/creators", label: "Creators", icon: <UsersIcon /> },
   { to: "/history", label: "History", icon: <ClockIcon /> },
   { to: "/diary", label: "Diary", icon: <BookIcon /> },
+  { to: "/lists", label: "Lists", icon: <ListIcon /> },
   { to: "/settings", label: "Settings", icon: <GearIcon /> },
 ];
 
@@ -45,6 +48,8 @@ const baseRoutes: Route[] = [
   { path: "/creators/:id", render: ({ id }) => <Creator channelId={id!} /> },
   { path: "/history", render: () => <History /> },
   { path: "/diary", render: () => <Diary /> },
+  { path: "/lists", render: () => <Lists /> },
+  { path: "/lists/:id", render: ({ id }) => <ListPage listId={id!} /> },
   { path: "/videos/:id", render: ({ id }) => <VideoPage videoId={id!} /> },
   { path: "/welcome", render: () => <Welcome /> },
 ];
@@ -61,7 +66,7 @@ function Nav({ logoSrc }: { logoSrc?: string | undefined }) {
       {NAV.map((item) => (
         <a key={item.to} href={`#${item.to}`} className={active(item.to) ? "active" : undefined} aria-current={active(item.to) ? "page" : undefined}>
           {item.icon}
-          {item.label}
+          <span className="nav-label">{item.label}</span>
         </a>
       ))}
     </nav>
