@@ -57,7 +57,7 @@ async function readDb() {
         const req = db.transaction(name).objectStore(name).getAll();
         req.onsuccess = () => res(req.result);
       });
-    const out = { channels: await all("channels"), videos: await all("videos"), sessions: await all("sessions"), progress: await all("progress"), diary: await all("diary") };
+    const out = { channels: await all("channels"), videos: await all("videos"), sessions: await all("sessions"), progress: await all("progress"), diary: await all("diary"), lists: db.objectStoreNames.contains("lists") ? await all("lists") : [] };
     db.close();
     return out;
   });
@@ -97,7 +97,7 @@ await logBar.getByRole("button", { name: "4 stars" }).click();
 await logBar.getByRole("button", { name: "♡ Like" }).click();
 await logBar.locator("textarea").fill("Great one");
 await logBar.getByLabel("Tags").fill("Lore, comfort watch");
-await logBar.getByRole("button", { name: "Save" }).click();
+await logBar.getByRole("button", { name: "Save", exact: true }).click();
 await logBar.getByRole("button", { name: /Logged/ }).waitFor();
 await logBar.getByText("1 watched from this creator").waitFor();
 const afterLog = await readDb();
@@ -138,18 +138,28 @@ const earlier = new Date(Date.now() - 10 * 86_400_000);
 const earlierDay = `${earlier.getFullYear()}-${String(earlier.getMonth() + 1).padStart(2, "0")}-${String(earlier.getDate()).padStart(2, "0")}`;
 await logBar.getByRole("button", { name: /Logged/ }).click();
 await logBar.locator("input[type=date]").fill(earlierDay);
-await logBar.getByRole("button", { name: "Save" }).click();
+await logBar.getByRole("button", { name: "Save", exact: true }).click();
 await page.waitForTimeout(500);
 await logBar.getByRole("button", { name: /Logged/ }).waitFor();
 await logBar.getByRole("button", { name: /Logged/ }).click();
 await logBar.getByRole("button", { name: "＋ Log again" }).click();
-await logBar.getByRole("button", { name: "Save" }).click();
+await logBar.getByRole("button", { name: "Save", exact: true }).click();
 await page.waitForTimeout(500);
 const rewatches = (await readDb()).diary.filter((e) => e.videoId === VIDEO_ID);
 assert.equal(rewatches.length, 2, "log again adds a second entry");
 assert.ok(rewatches.some((e) => e.watchedOn === earlierDay));
 assert.ok(rewatches.some((e) => e.rewatch), "the new entry is a rewatch");
 console.log("Log button stays logged for earlier days and can log again");
+
+// Save the video to Watch later with a note.
+await logBar.getByRole("button", { name: "☆ Save" }).click();
+assert.ok(await logBar.getByRole("checkbox", { name: /Watch later/ }).isChecked(), "Watch later is suggested");
+await logBar.getByLabel("Note").fill("Finish the ending");
+await logBar.getByRole("button", { name: "Save", exact: true }).click();
+await logBar.getByRole("button", { name: "✓ Saved" }).waitFor();
+const queue = (await readDb()).lists?.find((l) => l.id === "watch-later");
+assert.deepEqual(queue?.items.map((i) => [i.videoId, i.note]), [[VIDEO_ID, "Finish the ending"]]);
+console.log("Saved to Watch later from YouTube");
 
 // The creator's channel page shows how much of their catalogue you've watched.
 await page.goto("https://www.youtube.com/@fakecreator");

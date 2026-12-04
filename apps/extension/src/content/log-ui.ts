@@ -4,7 +4,7 @@
  * so YouTube's styles and ours never mix.
  */
 import { formatDuration, ratingStars, toDayKey, type DiaryEntry, type LogValues, type Rating, type VideoInfo } from "@iytdb/core";
-import { sendToBackground, type VideoContext } from "../messages";
+import { sendToBackground, type ListsForVideo, type VideoContext } from "../messages";
 
 const STYLE = `
 :host { all: initial; }
@@ -18,6 +18,7 @@ button { font: inherit; cursor: pointer; }
 }
 .pill:hover { background: var(--pill-hover); }
 .pill.logged { color: var(--accent-text); background: var(--accent); }
+.pill.saved { box-shadow: inset 0 0 0 2px var(--accent); }
 .pill .stars { color: #fbbf24; letter-spacing: 1px; }
 .chip { height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .chip:hover { color: var(--text); border-color: var(--muted); }
@@ -49,6 +50,7 @@ textarea { resize: vertical; min-height: 64px; }
 .like { height: 36px; padding: 0 14px; border-radius: 0; border: 0; background: var(--pill); color: var(--text); font-weight: 600; }
 .like[aria-pressed="true"] { color: #ff2d55; background: rgba(255, 45, 85, 0.14); }
 .check { display: flex; gap: 8px; align-items: center; }
+.dialog > .muted:first-of-type { margin-top: -6px; }
 .history { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .actions { display: flex; justify-content: space-between; gap: 8px; }
 .actions .right { display: flex; gap: 8px; margin-left: auto; }
@@ -251,6 +253,69 @@ export function openLogDialog({ info, context, entry, container, onSaved, onLogA
   dateInput.focus();
 }
 
+export interface SaveDialogOptions {
+  info: VideoInfo;
+  lists: ListsForVideo;
+  container: ShadowRoot;
+  onSaved(result: ListsForVideo): void;
+}
+
+/** "Save to lists" dialog: Watch later and your own lists, with a note. */
+export function openSaveDialog({ info, lists, container, onSaved }: SaveDialogOptions): void {
+  const anySaved = lists.lists.some((l) => l.has);
+  const checks = lists.lists.map((l) => {
+    const box = h("input", { type: "checkbox", checked: anySaved ? l.has : l.builtIn, value: l.id });
+    return { id: l.id, box, row: h("label", { className: "check" }, box, `${l.name}`, h("span", { className: "muted" }, ` · ${l.count}`)) };
+  });
+  const newList = h("input", { type: "text", placeholder: "Or create a new list…", "aria-label": "New list name" });
+  const note = h("textarea", { rows: 2, placeholder: "Why you saved it…", "aria-label": "Note" });
+  note.value = lists.note;
+  const error = h("div", { className: "error", role: "alert" });
+  const close = () => backdrop.remove();
+
+  const form = h(
+    "form",
+    {
+      className: "dialog",
+      onSubmit: async (e: Event) => {
+        e.preventDefault();
+        try {
+          const result = await sendToBackground({
+            type: "lists:set",
+            info,
+            listIds: checks.filter((c) => c.box.checked).map((c) => c.id),
+            note: note.value,
+            ...(newList.value.trim() ? { newListName: newList.value } : {}),
+          });
+          close();
+          onSaved(result);
+        } catch (err) {
+          error.textContent = err instanceof Error ? err.message : String(err);
+        }
+      },
+    },
+    h("h2", {}, "Save to lists"),
+    h("div", { className: "muted" }, info.title),
+    ...checks.map((c) => c.row),
+    newList,
+    h("label", { className: "field" }, h("span", { className: "muted" }, "Note"), note),
+    error,
+    h(
+      "div",
+      { className: "actions" },
+      h("div", { className: "right" }, h("button", { type: "button", className: "btn", onClick: close }, "Cancel"), h("button", { type: "submit", className: "btn primary" }, "Save")),
+    ),
+  );
+  const backdrop = h("div", { className: "backdrop", onClick: (e: Event) => e.target === backdrop && close() }, form);
+  for (const type of ["keydown", "keyup", "keypress"]) {
+    backdrop.addEventListener(type, (e) => {
+      if ((e as KeyboardEvent).key === "Escape") close();
+      e.stopPropagation();
+    });
+  }
+  container.append(backdrop);
+}
+
 /** Where to put the bar: right after the Subscribe button, so it lines up with it. */
 const AFTER = ["ytd-watch-metadata #owner #subscribe-button", "ytd-watch-metadata #owner ytd-subscribe-button-renderer", "#owner #subscribe-button"];
 /** Fallbacks: just before these elements. */
@@ -262,6 +327,7 @@ export class LogBar {
   private shadow: ShadowRoot;
   private bar: HTMLElement;
   private context: VideoContext | null = null;
+  private lists: ListsForVideo | null = null;
   private timer: ReturnType<typeof setInterval>;
 
   constructor(private info: VideoInfo) {
@@ -305,6 +371,21 @@ export class LogBar {
     });
   }
 
+  /** Opens the "Save to lists" dialog with the current lists. */
+  async openSave(): Promise<void> {
+    await this.refresh();
+    if (!this.lists) return;
+    openSaveDialog({
+      info: this.info,
+      lists: this.lists,
+      container: this.shadow,
+      onSaved: (result) => {
+        this.lists = result;
+        this.render();
+      },
+    });
+  }
+
   private place(): void {
     this.host.style.cssText = `${palette()}display:flex;align-items:center;align-self:center;flex:none;`;
     const after = AFTER.map((sel) => document.querySelector(sel)).find(Boolean);
@@ -323,7 +404,10 @@ export class LogBar {
 
   private async refresh(): Promise<void> {
     try {
-      this.context = await sendToBackground({ type: "video:context", videoId: this.info.videoId, channelId: this.info.channelId });
+      [this.context, this.lists] = await Promise.all([
+        sendToBackground({ type: "video:context", videoId: this.info.videoId, channelId: this.info.channelId }),
+        sendToBackground({ type: "lists:for-video", videoId: this.info.videoId }),
+      ]);
     } catch {
       return;
     }
@@ -360,6 +444,17 @@ export class LogBar {
         h("strong", {}, String(creator.videoCount)),
         " watched from this creator",
       );
-    this.bar.replaceChildren(button, ...(chip ? [chip] : []));
+    const saved = this.lists?.lists.filter((l) => l.has) ?? [];
+    const save = h(
+      "button",
+      {
+        type: "button",
+        className: saved.length ? "pill saved" : "pill",
+        title: saved.length ? `In ${saved.map((l) => l.name).join(", ")}` : "Save to Watch later or one of your lists",
+        onClick: () => void this.openSave(),
+      },
+      saved.length ? `✓ Saved` : "☆ Save",
+    );
+    this.bar.replaceChildren(button, save, ...(chip ? [chip] : []));
   }
 }

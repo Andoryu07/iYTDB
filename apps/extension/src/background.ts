@@ -2,6 +2,10 @@ import {
   channelStats,
   diaryForVideo,
   mergeChannelInto,
+  createList,
+  hasVideo,
+  setVideoLists,
+  sortLists,
   exportSnapshot,
   IndexedDBStore,
   loadSnapshot,
@@ -15,7 +19,7 @@ import {
 } from "@iytdb/core";
 import { ChannelDetailsFiller, VideoChannelChecker } from "./channel-details";
 import { matchesPattern } from "./match-pattern";
-import { PENDING_IMPORT_KEY, type ChannelContext, type ContentMessage, type OpenVideoResponse, type PendingImport, type ResponseMap, type VideoContext } from "./messages";
+import { PENDING_IMPORT_KEY, type ChannelContext, type ContentMessage, type ListsForVideo, type OpenVideoResponse, type PendingImport, type ResponseMap, type VideoContext } from "./messages";
 
 const store = new IndexedDBStore();
 const recorder = new Recorder(store);
@@ -120,6 +124,15 @@ function diaryChanged(): Promise<void> {
   return chrome.storage.local.set({ diaryChangedAt: Date.now() });
 }
 
+async function listsForVideo(videoId: string): Promise<ListsForVideo> {
+  const lists = sortLists(await store.getAll("lists"));
+  const note = lists.flatMap((l) => l.items).find((i) => i.videoId === videoId && i.note)?.note ?? "";
+  return {
+    lists: lists.map((l) => ({ id: l.id, name: l.name, count: l.items.length, has: hasVideo(l, videoId), builtIn: !!l.builtIn })),
+    note,
+  };
+}
+
 async function handle(message: ContentMessage, senderUrl?: string): Promise<ResponseMap[ContentMessage["type"]]> {
   switch (message.type) {
     case "video:open": {
@@ -170,6 +183,19 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
       await chrome.storage.local.set({ [PENDING_IMPORT_KEY]: pending });
       await chrome.tabs.create({ url: chrome.runtime.getURL("dashboard.html#/import") });
       return null;
+    }
+    case "lists:for-video":
+      return listsForVideo(message.videoId);
+    case "lists:set": {
+      await recorder.saveMetadata(message.info);
+      const ids = [...message.listIds];
+      if (message.newListName?.trim()) {
+        const list = createList(message.newListName);
+        await store.put("lists", list);
+        ids.push(list.id);
+      }
+      await setVideoLists(store, message.info.videoId, ids, message.note);
+      return listsForVideo(message.info.videoId);
     }
     case "watched:list": {
       const diary = await store.getAll("diary");

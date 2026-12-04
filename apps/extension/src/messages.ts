@@ -24,6 +24,8 @@ export type ContentMessage =
   | { type: "channels:fill" }
   | { type: "channel:context"; channelId?: string; handle?: string; name?: string }
   | { type: "watched:list" }
+  | { type: "lists:for-video"; videoId: string }
+  | { type: "lists:set"; info: VideoInfo; listIds: string[]; note?: string; newListName?: string }
   | { type: "app:sync"; data: ExportFile };
 
 export interface OpenVideoResponse {
@@ -70,6 +72,12 @@ export interface ChannelContext {
   watchedSec: number;
 }
 
+/** The lists a video can be saved to, and which of them already hold it. */
+export interface ListsForVideo {
+  lists: { id: string; name: string; count: number; has: boolean; builtIn: boolean }[];
+  note: string;
+}
+
 export interface ResponseMap {
   "video:open": OpenVideoResponse;
   "video:heartbeat": HeartbeatResult | null;
@@ -82,6 +90,8 @@ export interface ResponseMap {
   "channels:fill": null;
   "channel:context": ChannelContext;
   "watched:list": { videoIds: string[] };
+  "lists:for-video": ListsForVideo;
+  "lists:set": ListsForVideo;
   "app:sync": ExportFile;
 }
 
