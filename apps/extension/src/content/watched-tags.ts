@@ -34,6 +34,8 @@ export function findDateElement(tile: Element): Element | null {
   let views: Element | null = null;
   for (const el of tile.querySelectorAll("span, div, yt-formatted-string, p")) {
     if (el.closest("h3, #video-title, [id*='title'], a#thumbnail, ytd-thumbnail, yt-thumbnail-view-model")) continue;
+    // Position numbers in playlists ("2", "3"…) look like a bare view count.
+    if (el.closest("#index-container, #index, [id*='index'], [class*='index']")) continue;
     // Leaf-like elements only: their own text, not a whole block of the tile.
     if ([...el.children].some((c) => (c.textContent ?? "").trim())) continue;
     const text = (el.textContent ?? "").trim();
@@ -94,6 +96,26 @@ function makeTag(videoId: string): HTMLElement {
   return host;
 }
 
+/** Playlist rows have no views or date: the tag goes after the creator's name. */
+const PLAYLIST_ROWS = "ytd-playlist-panel-video-renderer, ytd-playlist-video-renderer, ytm-playlist-video-renderer";
+const BYLINES = ["#byline-container", "#byline", "ytd-channel-name", ".byline", "[class*='byline']"];
+
+export function placeTag(tile: Element, tag: HTMLElement): void {
+  if (tile.matches(PLAYLIST_ROWS)) {
+    const byline = BYLINES.map((s) => tile.querySelector(s)).find(Boolean);
+    if (byline) {
+      if (byline.matches("#byline-container")) byline.append(tag);
+      else byline.after(tag);
+      return;
+    }
+  }
+  const date = findDateElement(tile);
+  const line = META_LINES.map((s) => tile.querySelector(s)).find(Boolean) ?? FALLBACKS.map((s) => tile.querySelector(s)).find(Boolean);
+  if (date) date.after(tag);
+  else if (line) line.append(tag);
+  else reportMissingLine(tile);
+}
+
 let reported = false;
 /** Helps adapt to YouTube layout changes: open DevTools → Console on YouTube. */
 function reportMissingLine(tile: Element): void {
@@ -133,11 +155,7 @@ export function scan(root: ParentNode = document): void {
     existing?.remove();
     const tag = makeTag(id);
     tag.style.cssText = `${dark ? "--green:#2fe07a;--green-bg:rgba(0,212,90,.16)" : "--green:#0a7d38;--green-bg:rgba(0,170,70,.12)"};flex:none`;
-    const date = findDateElement(tile);
-    const line = META_LINES.map((s) => tile.querySelector(s)).find(Boolean) ?? FALLBACKS.map((s) => tile.querySelector(s)).find(Boolean);
-    if (date) date.after(tag);
-    else if (line) line.append(tag);
-    else reportMissingLine(tile);
+    placeTag(tile, tag);
   }
 }
 

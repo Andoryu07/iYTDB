@@ -21,3 +21,23 @@ describe("findDateElement", () => {
     expect(findDateElement(document.getElementById("tile")!)?.textContent).toBe("Streamed 2 weeks ago");
   });
 });
+
+describe("playlist rows", () => {
+  it("never mistakes the position number for a view count", () => {
+    document.body.innerHTML = `<div id="tile"><div id="index-container"><span id="index">2</span></div><span>Markiplier</span></div>`;
+    expect(findDateElement(document.getElementById("tile")!)).toBeNull();
+  });
+
+  it("puts the tag after the creator's name in the playlist panel", async () => {
+    const { placeTag } = await import("../src/content/watched-tags");
+    document.body.innerHTML = `<ytd-playlist-panel-video-renderer id="row">
+      <div id="index-container"><span id="index">3</span></div>
+      <div id="meta"><h4><span id="video-title">Fears To Fathom: Carson House</span></h4>
+        <div id="byline-container"><span id="byline">Markiplier</span></div></div>
+    </ytd-playlist-panel-video-renderer>`;
+    const tag = document.createElement("iytdb-watched");
+    placeTag(document.getElementById("row")!, tag);
+    expect(tag.parentElement?.id).toBe("byline-container");
+    expect(tag.previousElementSibling?.id).toBe("byline");
+  });
+});
