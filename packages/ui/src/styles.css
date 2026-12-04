@@ -439,3 +439,31 @@
 .goal.over .goal-bar > span { background: #ff9500; }
 .goal.over .goal-head .num { color: #ff9500; }
 .goal.reached .goal-bar > span { background: #2fe07a; }
+
+/* ---------- Recap ---------- */
+.recap-hero {
+  padding: 28px clamp(18px, 4vw, 36px); background: var(--accent); color: var(--accent-contrast);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.recap-kicker { font: 700 0.75rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.85; }
+.recap-big { font-family: var(--font-display); font-weight: 800; font-size: clamp(3rem, 10vw, 6rem); line-height: 0.95; letter-spacing: -0.05em; }
+.recap-change { font-family: var(--font-mono); font-size: 0.85rem; }
+.recap-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; margin-top: 22px; }
+.recap-facts div { display: flex; flex-direction: column; padding-top: 10px; border-top: 2px solid color-mix(in srgb, var(--accent-contrast) 35%, transparent); }
+.recap-facts strong { font-family: var(--font-display); font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.recap-facts small { font-size: 1rem; opacity: 0.7; }
+.recap-facts span { font: 700 0.66rem/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.85; }
+.recap-card { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.recap-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.recap-rank li { display: grid; grid-template-columns: 24px auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.recap-pos { font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; color: var(--accent-ink); letter-spacing: -0.03em; }
+.recap-thumb { width: 72px; }
+.recap-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.recap-bars li { display: grid; grid-template-columns: 140px minmax(0, 1fr) 90px; align-items: center; gap: 10px; }
+.recap-bars li > :last-child { text-align: right; }
+.recap-highlights { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; }
+.recap-highlights dt { font: 700 0.66rem/1.8 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
+.recap-highlights dd { margin: 0; }
+.recap-best { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.recap-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-top: 12px; background: var(--accent-soft); }
+.recap-link strong { font-family: var(--font-display); font-size: 1.1rem; letter-spacing: -0.02em; }

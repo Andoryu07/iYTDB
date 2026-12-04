@@ -58,6 +58,14 @@ export function Overview() {
 
       <GoalsCard data={data} />
 
+      <Link to="/recap" className="recap-link">
+        <span>
+          <strong>Your {new Date().toLocaleDateString(undefined, { month: "long" })} recap</strong>
+          <span className="muted small"> · and your year in review</span>
+        </span>
+        <span aria-hidden>→</span>
+      </Link>
+
       <div className="section">
         <DailyChart sessions={stats.sessions} />
       </div>

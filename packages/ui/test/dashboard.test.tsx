@@ -268,3 +268,16 @@ describe("lists", () => {
     expect(container.querySelectorAll(".list-item")).toHaveLength(1);
   });
 });
+
+describe("recap", () => {
+  it("shows a monthly recap and a year in review", async () => {
+    const { container } = await mount(true);
+    await goTo("/recap");
+    expect(container.querySelector(".recap-big")?.textContent).toMatch(/\d/);
+    expect(container.textContent).toContain("Top creators");
+    const year = String(new Date().getFullYear());
+    await goTo(`/recap?p=${year}`);
+    expect(container.textContent).toContain(`${year} in review`);
+    expect(container.textContent).toContain("Biggest month");
+  });
+});
