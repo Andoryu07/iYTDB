@@ -288,13 +288,15 @@ export class LogBar {
 
   /** Opens the dialog (used by the keyboard shortcut and the popup). */
   /** Opens the dialog: edits the latest diary entry if there is one, or adds a new one. */
-  open(asNew = false): void {
+  async open(asNew = false): Promise<void> {
+    // Always start from the current diary (the video may have been logged automatically meanwhile).
+    await this.refresh();
     if (!this.context) return;
     const latest = asNew ? undefined : this.context.entries[0];
     openLogDialog({
       info: this.info,
       context: this.context,
-      ...(latest ? { entry: latest, onLogAgain: () => this.open(true) } : {}),
+      ...(latest ? { entry: latest, onLogAgain: () => void this.open(true) } : {}),
       container: this.shadow,
       onSaved: () => void this.refresh(),
     });
@@ -336,7 +338,7 @@ export class LogBar {
         type: "button",
         className: latest ? "pill logged" : "pill",
         title: latest ? `In your iYTDB diary (${formatDay(latest.watchedOn)}). Click to edit or log again.` : "Add this video to your iYTDB diary",
-        onClick: () => this.open(),
+        onClick: () => void this.open(),
       },
       latest ? "✓ Logged" : "＋ Log",
       latest?.rating ? h("span", { className: "stars" }, ratingStars(latest.rating)) : null,

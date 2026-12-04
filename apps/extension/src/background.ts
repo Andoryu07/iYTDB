@@ -134,7 +134,10 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
         message.session && settings.deviceName && !message.session.device
           ? { ...message.session, device: settings.deviceName }
           : message.session;
-      return recorder.heartbeat(message.info, session, message.positionSec);
+      const result = await recorder.heartbeat(message.info, session, message.positionSec);
+      // A finished video was just logged: let open pages (Log button, tags, ring) catch up.
+      if (result?.diaryEntry) await diaryChanged();
+      return result;
     }
     case "video:metadata": {
       await recorder.saveMetadata(message.info);

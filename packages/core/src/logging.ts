@@ -46,6 +46,19 @@ async function writeDiaryLog(store: Store, { videoId, values, entryId, now = Dat
     return updated;
   }
   const diary = await store.getAll("diary");
+  // Rating a video that was just logged automatically refines that entry
+  // rather than adding a second one for the same day.
+  const autoSameDay = diary.find((e) => e.videoId === videoId && e.watchedOn === values.watchedOn && e.auto);
+  if (autoSameDay) {
+    const updated = updateDiaryEntry(autoSameDay, {
+      rating: values.rating ?? null,
+      liked: values.liked,
+      note: note || null,
+      ...(values.rewatch !== undefined ? { rewatch: values.rewatch } : {}),
+    });
+    await store.put("diary", updated);
+    return updated;
+  }
   const entry = createDiaryEntry(
     { videoId, watchedOn: values.watchedOn, loggedAt: now, liked: values.liked, ...(note ? { note } : {}), ...(values.rating ? { rating: values.rating } : {}) },
     diary,

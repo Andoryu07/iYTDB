@@ -65,3 +65,17 @@ describe("creditFullWatch", () => {
     expect(await store.get("sessions", `log-${entry.id}`)).toBeUndefined();
   });
 });
+
+describe("logging a video that was auto-logged", () => {
+  it("updates the automatic entry for that day instead of adding a second one", async () => {
+    const { MemoryStore } = await import("../src/storage/memory");
+    const store = new MemoryStore();
+    await store.put("diary", { id: "auto1", videoId: "v", watchedOn: "2026-12-04", loggedAt: 1, rewatch: false, auto: true });
+    const e = await saveDiaryLog(store, { videoId: "v", values: { watchedOn: "2026-12-04", liked: true, rating: 4.5 } });
+    expect(e).toMatchObject({ id: "auto1", rating: 4.5, liked: true, auto: false });
+    expect(await store.getAll("diary")).toHaveLength(1);
+    // A different day is a separate (re)watch.
+    await saveDiaryLog(store, { videoId: "v", values: { watchedOn: "2026-12-05", liked: false } });
+    expect(await store.getAll("diary")).toHaveLength(2);
+  });
+});

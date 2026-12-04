@@ -1,5 +1,5 @@
 import { formatDuration, parseVideoUrl, ratingStars, thumbnailUrl, toDayKey, type Snapshot, type VideoInfo } from "@iytdb/core";
-import { emptyLogValues, LogForm, plural } from "@iytdb/ui";
+import { emptyLogValues, formatDay, LogForm, plural } from "@iytdb/ui";
 import { useCallback, useEffect, useState } from "react";
 import { sendToBackground, type VideoContext } from "../messages";
 
@@ -39,7 +39,7 @@ async function currentVideo(data: Snapshot): Promise<{ videoId: string; info: Vi
 export function NowWatching({ data, openDashboard }: { data: Snapshot; openDashboard(path: string): void }) {
   const [video, setVideo] = useState<{ videoId: string; info: VideoInfo | null } | null | undefined>(undefined);
   const [context, setContext] = useState<VideoContext | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<false | "latest" | "new">(false);
   const [saved, setSaved] = useState(false);
 
   const refresh = useCallback(async (info: VideoInfo) => {
@@ -67,7 +67,9 @@ export function NowWatching({ data, openDashboard }: { data: Snapshot; openDashb
   }
 
   const today = toDayKey(Date.now());
-  const todays = context?.entries.find((e) => e.watchedOn === today);
+  // Edit the latest entry (whatever its date) unless the user chose to log again.
+  const latest = context?.entries[0];
+  const target = editing === "new" ? undefined : latest;
   const creator = context?.creator;
 
   return (
@@ -91,13 +93,13 @@ export function NowWatching({ data, openDashboard }: { data: Snapshot; openDashb
         {editing ? (
           <LogForm
             initial={
-              todays
-                ? emptyLogValues({ watchedOn: todays.watchedOn, liked: todays.liked ?? false, rewatch: todays.rewatch, note: todays.note ?? "", ...(todays.rating ? { rating: todays.rating } : {}) })
+              target
+                ? emptyLogValues({ watchedOn: target.watchedOn, liked: target.liked ?? false, rewatch: target.rewatch, note: target.note ?? "", ...(target.rating ? { rating: target.rating } : {}) })
                 : emptyLogValues({ rewatch: (context?.entries.length ?? 0) > 0 })
             }
             onCancel={() => setEditing(false)}
             onSubmit={async (values) => {
-              await sendToBackground({ type: "diary:save", info, values, ...(todays ? { entryId: todays.id } : {}) });
+              await sendToBackground({ type: "diary:save", info, values, ...(target ? { entryId: target.id } : {}) });
               setEditing(false);
               setSaved(true);
               await refresh(info);
@@ -106,15 +108,20 @@ export function NowWatching({ data, openDashboard }: { data: Snapshot; openDashb
         ) : (
           <div className="row" style={{ justifyContent: "space-between" }}>
             <span className="muted small">
-              {todays
-                ? `${saved ? "Saved · " : ""}Logged today${todays.rating ? ` · ${ratingStars(todays.rating)}` : ""}${todays.liked ? " · ♥" : ""}`
-                : context && context.entries.length > 0
-                  ? `Logged ${plural(context.entries.length, "time")} before`
-                  : "Not in your diary yet"}
+              {latest
+                ? `${saved ? "Saved · " : ""}Logged ${latest.watchedOn === today ? "today" : formatDay(latest.watchedOn)}${latest.rating ? ` · ${ratingStars(latest.rating)}` : ""}${latest.liked ? " · ♥" : ""}`
+                : "Not in your diary yet"}
             </span>
-            <button type="button" className="btn primary small" onClick={() => setEditing(true)}>
-              {todays ? "Edit log" : "Log this video"}
-            </button>
+            <div className="row" style={{ gap: 6 }}>
+              {latest && (
+                <button type="button" className="btn small" title="Add another entry, e.g. for a rewatch" onClick={() => setEditing("new")}>
+                  Log again
+                </button>
+              )}
+              <button type="button" className="btn primary small" onClick={() => setEditing("latest")}>
+                {latest ? "Edit log" : "Log this video"}
+              </button>
+            </div>
           </div>
         )}
       </div>
