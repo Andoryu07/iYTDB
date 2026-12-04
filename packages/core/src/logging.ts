@@ -11,6 +11,7 @@ export interface LogValues {
   /** Leave undefined to detect rewatches automatically. */
   rewatch?: boolean;
   note?: string;
+  tags?: string[];
 }
 
 export interface SaveLogInput {
@@ -40,6 +41,7 @@ async function writeDiaryLog(store: Store, { videoId, values, entryId, now = Dat
       rating: values.rating ?? null,
       liked: values.liked,
       note: note || null,
+      ...(values.tags !== undefined ? { tags: values.tags } : {}),
       ...(values.rewatch !== undefined ? { rewatch: values.rewatch } : {}),
     });
     await store.put("diary", updated);
@@ -54,13 +56,22 @@ async function writeDiaryLog(store: Store, { videoId, values, entryId, now = Dat
       rating: values.rating ?? null,
       liked: values.liked,
       note: note || null,
+      ...(values.tags !== undefined ? { tags: values.tags } : {}),
       ...(values.rewatch !== undefined ? { rewatch: values.rewatch } : {}),
     });
     await store.put("diary", updated);
     return updated;
   }
   const entry = createDiaryEntry(
-    { videoId, watchedOn: values.watchedOn, loggedAt: now, liked: values.liked, ...(note ? { note } : {}), ...(values.rating ? { rating: values.rating } : {}) },
+    {
+      videoId,
+      watchedOn: values.watchedOn,
+      loggedAt: now,
+      liked: values.liked,
+      ...(note ? { note } : {}),
+      ...(values.rating ? { rating: values.rating } : {}),
+      ...(values.tags ? { tags: values.tags } : {}),
+    },
     diary,
   );
   if (values.rewatch !== undefined) entry.rewatch = values.rewatch;

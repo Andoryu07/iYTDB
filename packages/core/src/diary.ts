@@ -21,6 +21,7 @@ export interface NewDiaryEntry {
   rating?: Rating;
   liked?: boolean;
   note?: string;
+  tags?: string[];
 }
 
 /** Creates an entry, flagging it as a rewatch when the video was logged on an earlier day. */
@@ -40,6 +41,8 @@ export function createDiaryEntry(input: NewDiaryEntry, diary: readonly DiaryEntr
   }
   if (input.liked !== undefined) entry.liked = input.liked;
   if (input.note) entry.note = input.note;
+  const tags = normaliseTags(input.tags ?? []);
+  if (tags.length) entry.tags = tags;
   return entry;
 }
 
@@ -51,6 +54,8 @@ export function shouldAutoLog(diary: readonly DiaryEntry[], videoId: string, day
 export type DiaryPatch = Partial<Pick<DiaryEntry, "watchedOn" | "liked" | "rewatch">> & {
   rating?: Rating | null;
   note?: string | null;
+  /** Replaces the tags; an empty list or null clears them. */
+  tags?: string[] | null;
 };
 
 /** Applies user edits to an entry. `null` clears rating/note. */
@@ -67,6 +72,11 @@ export function updateDiaryEntry(entry: DiaryEntry, patch: DiaryPatch): DiaryEnt
   }
   if (patch.note === null || patch.note === "") delete next.note;
   else if (patch.note !== undefined) next.note = patch.note;
+  if (patch.tags !== undefined) {
+    const tags = normaliseTags(patch.tags ?? []);
+    if (tags.length) next.tags = tags;
+    else delete next.tags;
+  }
   if (patch.liked !== undefined) next.liked = patch.liked;
   if (patch.rewatch !== undefined) next.rewatch = patch.rewatch;
   next.auto = false;
@@ -130,4 +140,21 @@ export function diaryStats(diary: readonly DiaryEntry[]): DiaryStats {
     ratingHistogram: histogram,
     perYear,
   };
+}
+
+/** Lower-cases, trims and de-duplicates tags ("Lore ", "lore" → "lore"). */
+export function normaliseTags(tags: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const raw of tags) {
+    const t = raw.replace(/^#/, "").replace(/\s+/g, " ").trim().toLowerCase();
+    if (t && t.length <= 40 && !out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
+/** Tags used in the diary with how often, most used first. */
+export function tagCounts(diary: readonly DiaryEntry[]): { tag: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const e of diary) for (const t of e.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+  return [...counts.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }

@@ -69,7 +69,8 @@ const isDiary: Check<DiaryEntry> = (v): v is DiaryEntry =>
   num(v, "loggedAt") &&
   typeof v.rewatch === "boolean" &&
   (v.rating === undefined || isRating(v.rating)) &&
-  optStr(v, "note");
+  optStr(v, "note") &&
+  (v.tags === undefined || (Array.isArray(v.tags) && v.tags.every((t) => typeof t === "string")));
 
 function list<T>(data: Record<string, unknown>, key: string, check: Check<T>): T[] {
   const value = data[key] ?? [];

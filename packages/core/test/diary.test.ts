@@ -92,3 +92,18 @@ describe("ratings and stats", () => {
     expect(s.ratingHistogram["4"]).toBe(1);
   });
 });
+
+describe("tags", () => {
+  it("normalises tags on create and update", async () => {
+    const { normaliseTags, tagCounts } = await import("../src/diary");
+    expect(normaliseTags(["#Lore", " lore ", "Comfort  watch", ""])).toEqual(["lore", "comfort watch"]);
+    const e = createDiaryEntry({ videoId: "v", watchedOn: "2024-01-01", loggedAt: 1, tags: ["Lore", "lore"] }, [], "t1");
+    expect(e.tags).toEqual(["lore"]);
+    expect(updateDiaryEntry(e, { tags: [] }).tags).toBeUndefined();
+    expect(updateDiaryEntry(e, { tags: ["Horror"] }).tags).toEqual(["horror"]);
+    expect(tagCounts([e, { ...e, id: "t2", tags: ["lore", "horror"] }])).toEqual([
+      { tag: "lore", count: 2 },
+      { tag: "horror", count: 1 },
+    ]);
+  });
+});

@@ -79,6 +79,8 @@ export interface DiaryEntry {
   rating?: Rating;
   liked?: boolean;
   note?: string;
+  /** Your own tags, e.g. "comfort watch", "lore". */
+  tags?: string[];
   /** True when created automatically by the tracker rather than by hand. */
   auto: boolean;
 }
