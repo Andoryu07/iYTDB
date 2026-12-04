@@ -1,0 +1,19 @@
+{
+  "name": "@iytdb/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "iYTDB for Android: the app as a native app, with sharing from the YouTube app and optional tracking of what the YouTube app plays.",
+  "scripts": {
+    "sync": "npm run build -w @iytdb/app && cap sync android",
+    "build:apk": "npm run sync && cd android && ./gradlew assembleDebug",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.3.8",
+    "@capacitor/core": "^8.3.8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.3.8"
+  }
+}

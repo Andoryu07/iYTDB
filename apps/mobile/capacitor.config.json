@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.andoryu07.iytdb",
+  "appName": "iYTDB",
+  "webDir": "../app/dist",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": false }
+  }
+}
