@@ -96,6 +96,8 @@ export interface Settings {
   autoDiary: boolean;
   /** Track YouTube Shorts as well as regular videos. */
   trackShorts: boolean;
+  /** When a video reaches its end, stop autoplay and open the log dialog. */
+  askToLogAtEnd: boolean;
   deviceName?: string;
   /** Daily watch time budget in minutes; unset or 0 means no budget. */
   dailyLimitMin?: number;
@@ -109,6 +111,7 @@ export const DEFAULT_SETTINGS: Settings = {
   minResumeSec: 30,
   autoDiary: true,
   trackShorts: true,
+  askToLogAtEnd: true,
 };
 
 /** A video saved in a list, with your note about it. */

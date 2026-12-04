@@ -36,7 +36,9 @@ await context.route("https://www.youtube.com/**", (route) => {
     return route.fulfill({ contentType: "text/html", body });
   }
   if (url.pathname === "/watch") {
-    return route.fulfill({ contentType: "text/html", body: fakeWatchPage({ videoId: url.searchParams.get("v") }) });
+    const v = url.searchParams.get("v");
+    const short = v === "endingvid01";
+    return route.fulfill({ contentType: "text/html", body: fakeWatchPage({ videoId: v, ...(short ? { lengthSeconds: 6, finite: true, title: "A short ending" } : {}) }) });
   }
   return route.fulfill({ status: 204, body: "" });
 });
@@ -299,7 +301,20 @@ await lockupReview.getByText("Lockup video 0", { exact: true }).waitFor();
 await lockupReview.getByText("Lockup Creator · 4:00").first().waitFor();
 console.log("Collected a playlist in the newer layout");
 
+// When a video ends: autoplay is stopped and the log dialog opens.
+await page.goto("https://www.youtube.com/watch?v=endingvid01");
+await page.evaluate(() => window.__play());
+const endBar = page.locator("#owner #subscribe-button + [data-iytdb=log-bar]");
+await endBar.locator(".backdrop").waitFor({ state: "attached", timeout: 30_000 });
+assert.ok(page.url().includes("endingvid01"), "stayed on the video (no autoplay)");
+const endState = await page.evaluate(() => ({ paused: document.querySelector("video").paused, ended: document.querySelector("video").ended, autoplayed: !!window.__autoplayed }));
+assert.deepEqual(endState, { paused: true, ended: false, autoplayed: false });
+await endBar.getByRole("button", { name: "Cancel" }).click();
+console.log("Autoplay stopped at the end and the log dialog opened");
+
 // Daily budget: a gentle reminder on YouTube once today's watch time passes it.
+// (Leave the paused video first, so the reminder goes to the next one.)
+await page.goto("about:blank");
 {
   const settingsPage = await context.newPage();
   await settingsPage.goto(`chrome-extension://${extensionId}/dashboard.html#/settings`);

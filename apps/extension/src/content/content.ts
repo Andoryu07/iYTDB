@@ -22,6 +22,9 @@ function clearLogBar(): void {
 }
 
 const hooks: WatchHooks = {
+  onVideoEnd(watch) {
+    if (logBar && watch === current) void logBar.open();
+  },
   onBudgetReminder(watch, { limitSec }) {
     const hours = limitSec / 3600;
     const budget = limitSec >= 3600 ? `${Number.isInteger(hours) ? hours : hours.toFixed(1)} h` : `${Math.round(limitSec / 60)} min`;

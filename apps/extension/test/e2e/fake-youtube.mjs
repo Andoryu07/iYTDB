@@ -1,6 +1,6 @@
 // A tiny stand-in for a YouTube watch page used by the end-to-end checks.
 // The <video> plays a canvas stream so that currentTime really advances.
-export function fakeWatchPage({ videoId, title = "Fake video", channelId = "UCfakechannel000000000", author = "Fake Creator", lengthSeconds = 600 }) {
+export function fakeWatchPage({ videoId, title = "Fake video", channelId = "UCfakechannel000000000", author = "Fake Creator", lengthSeconds = 600, finite = false }) {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${title} - YouTube</title></head><body>
 <ytd-app>
   <div id="movie_player" class="html5-video-player" style="position:relative;width:640px;height:360px">
@@ -31,7 +31,21 @@ export function fakeWatchPage({ videoId, title = "Fake video", channelId = "UCfa
   const ctx = canvas.getContext("2d");
   setInterval(() => { ctx.fillStyle = "#" + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0"); ctx.fillRect(0, 0, 16, 16); }, 50);
   const video = player.querySelector("video");
-  video.srcObject = canvas.captureStream(20);
+  if (${finite}) {
+    // A real, silent ${"${lengthSeconds}"}-second WAV, so the video can actually end.
+    const rate = 8000, n = rate * ${lengthSeconds};
+    const buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
+    const w = (o, s) => [...s].forEach((c, i) => dv.setUint8(o + i, c.charCodeAt(0)));
+    w(0, "RIFF"); dv.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt ");
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    w(36, "data"); dv.setUint32(40, n * 2, true);
+    video.src = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    // Like YouTube's autoplay: jump to another video when this one ends.
+    video.addEventListener("ended", () => { window.__autoplayed = true; location.href = "/watch?v=autoplayed1"; });
+  } else {
+    video.srcObject = canvas.captureStream(20);
+  }
   window.__play = () => video.play();
   window.__pause = () => video.pause();
 </script>

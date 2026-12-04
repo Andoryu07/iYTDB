@@ -1,7 +1,7 @@
 import { parseVideoUrl, WatchTracker, type ParsedVideoUrl, type VideoInfo, type WatchSession } from "@iytdb/core";
 import { sendToBackground, type BudgetReminder, type OpenVideoResponse } from "../messages";
 import { buildVideoInfo, isComplete, readDomInfo } from "./metadata";
-import { findVideoElement, isMiniplayerActive, readSample, waitFor } from "./player";
+import { findVideoElement, isAdShowing, isMiniplayerActive, readSample, waitFor } from "./player";
 import { CONTENT_SOURCE, isBridgeMessage, type ContentRequest, type RawPlayerInfo } from "./protocol";
 
 const SAMPLE_MS = 1000;
@@ -35,6 +35,8 @@ export interface WatchHooks {
   onOpen?(watch: Watch, response: OpenVideoResponse): void;
   /** Called when today's watch time has passed the daily budget. */
   onBudgetReminder?(watch: Watch, reminder: BudgetReminder): void;
+  /** Called when the video reaches its end (after autoplay was stopped). */
+  onVideoEnd?(watch: Watch): void;
 }
 
 /** Tracks one opened video from load until the user navigates away. */
@@ -49,7 +51,13 @@ export class Watch {
   private lastContentPosition = 0;
   private stopped = false;
   private readonly onMediaEvent = () => this.sample(true);
-  private readonly onTimeUpdate = () => this.sample(false);
+  private readonly onTimeUpdate = () => {
+    this.checkEnd();
+    this.sample(false);
+  };
+  private readonly onEnded = () => this.handleEnd(true);
+  private askAtEnd = false;
+  private endHandled = false;
 
   constructor(
     url: ParsedVideoUrl,
@@ -86,6 +94,8 @@ export class Watch {
       video.addEventListener(ev, this.onMediaEvent);
     }
     video.addEventListener("timeupdate", this.onTimeUpdate);
+    video.addEventListener("ended", this.onEnded);
+    this.askAtEnd = response.settings.askToLogAtEnd !== false && info.kind === "video";
     this.timer = setInterval(() => this.sample(false), SAMPLE_MS);
     this.lastHeartbeatAt = Date.now();
     this.sample(true);
@@ -120,6 +130,7 @@ export class Watch {
         this.video.removeEventListener(ev, this.onMediaEvent);
       }
       this.video.removeEventListener("timeupdate", this.onTimeUpdate);
+      this.video.removeEventListener("ended", this.onEnded);
     }
     if (this.tracker) {
       // No fresh sample here: YouTube reuses the <video> element, so by now it
@@ -150,6 +161,34 @@ export class Watch {
 
   seek(positionSec: number): void {
     if (this.video) this.video.currentTime = positionSec;
+  }
+
+  /**
+   * Just before the video ends, pause it so YouTube's autoplay (or the next
+   * playlist item) never starts, then let the page offer to log the video.
+   */
+  private checkEnd(): void {
+    const video = this.video;
+    if (!this.askAtEnd || !video || isAdShowing(video) || !this.isStillCurrent()) return;
+    const duration = video.duration;
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    const remaining = duration - video.currentTime;
+    if (remaining > 3) this.endHandled = false; // watched again from earlier on
+    if (!this.endHandled && !video.paused && remaining <= 0.6) {
+      video.pause();
+      this.handleEnd(false);
+    }
+  }
+
+  private handleEnd(endedEvent: boolean): void {
+    if (!this.askAtEnd || this.endHandled || this.stopped) return;
+    this.endHandled = true;
+    if (endedEvent) {
+      // We missed the moment before the end: cancel YouTube's autoplay countdown instead.
+      document.querySelector<HTMLElement>(".ytp-autonav-endscreen-upnext-cancel-button, .ytp-upnext-cancel-button")?.click();
+    }
+    this.sample(true);
+    this.hooks.onVideoEnd?.(this);
   }
 
   /** False once the page has moved on to another video (outside the miniplayer). */

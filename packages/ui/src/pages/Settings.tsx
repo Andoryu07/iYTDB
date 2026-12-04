@@ -188,6 +188,12 @@ export function Settings({ extra, syncStorage }: { extra?: ReactNode; syncStorag
             checked={settings.autoDiary}
             onChange={(v) => void update({ autoDiary: v })}
           />
+          <Toggle
+            label="Ask to log when a video ends"
+            hint="Stops YouTube from autoplaying the next video and opens the log dialog instead."
+            checked={settings.askToLogAtEnd}
+            onChange={(v) => void update({ askToLogAtEnd: v })}
+          />
           <Toggle label="Track Shorts" checked={settings.trackShorts} onChange={(v) => void update({ trackShorts: v })} />
           <label className="setting">
             <span className="stack">
