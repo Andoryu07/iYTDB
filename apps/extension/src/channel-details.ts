@@ -92,6 +92,7 @@ export class ChannelDetailsFiller {
 }
 
 export interface OEmbed {
+  title?: string;
   author_name?: string;
   author_url?: string;
 }

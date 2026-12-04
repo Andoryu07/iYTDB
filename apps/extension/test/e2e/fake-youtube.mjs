@@ -199,3 +199,46 @@ export function fakeChannelPage({ channelId = "UCfakechannel000000000", name = "
 </script>
 </body></html>`;
 }
+
+// A home page with two tiles whose ⋮ buttons open YouTube's (classic) menu popup.
+export function fakeHomePage() {
+  return `<!doctype html><html><head><meta charset="utf-8"><title>YouTube</title></head><body style="font:14px Roboto,Arial,sans-serif">
+<ytd-app>
+  <div id="contents" style="display:grid;grid-template-columns:repeat(2,320px);gap:16px">
+    <ytd-rich-item-renderer id="home-tile-1">
+      <div id="details">
+        <a id="thumbnail" href="/watch?v=homevideo01"><div style="width:320px;height:180px;background:#444"></div><span class="badge-shape-wiz__text">12:34</span></a>
+        <a id="video-title-link" href="/watch?v=homevideo01" title="Home tile video">Home tile video</a>
+        <ytd-channel-name><a href="/@homecreator">Home Creator</a></ytd-channel-name>
+        <ytd-menu-renderer><yt-icon-button id="menu-1"><button aria-label="Action menu">⋮</button></yt-icon-button></ytd-menu-renderer>
+      </div>
+    </ytd-rich-item-renderer>
+    <ytd-rich-item-renderer id="home-tile-2">
+      <yt-lockup-view-model>
+        <a href="/watch?v=homevideo02"><div style="width:320px;height:180px;background:#666"></div></a>
+        <h3><a href="/watch?v=homevideo02">Newer layout video</a></h3>
+        <div class="yt-lockup-metadata-view-model__menu-button"><button aria-label="More actions" id="menu-2">⋮</button></div>
+      </yt-lockup-view-model>
+    </ytd-rich-item-renderer>
+  </div>
+</ytd-app>
+<ytd-popup-container>
+  <tp-yt-iron-dropdown aria-hidden="true" style="display:none;position:fixed;top:220px;left:340px;background:#222;color:#fff;width:260px">
+    <ytd-menu-popup-renderer style="display:block">
+      <tp-yt-paper-listbox id="items" style="display:block">
+        <ytd-menu-service-item-renderer style="display:block;padding:8px 16px">Add to queue</ytd-menu-service-item-renderer>
+        <ytd-menu-service-item-renderer style="display:block;padding:8px 16px">Save to Watch Later</ytd-menu-service-item-renderer>
+        <ytd-menu-service-item-renderer style="display:block;padding:8px 16px">Not interested</ytd-menu-service-item-renderer>
+      </tp-yt-paper-listbox>
+    </ytd-menu-popup-renderer>
+  </tp-yt-iron-dropdown>
+</ytd-popup-container>
+<script>
+  const dropdown = document.querySelector("tp-yt-iron-dropdown");
+  const open = () => setTimeout(() => { dropdown.style.display = "block"; dropdown.removeAttribute("aria-hidden"); }, 120);
+  const close = () => { dropdown.style.display = "none"; dropdown.setAttribute("aria-hidden", "true"); };
+  for (const b of document.querySelectorAll("[aria-label='Action menu'], [aria-label='More actions']")) b.addEventListener("click", open);
+  document.addEventListener("keydown", (e) => e.key === "Escape" && close());
+</script>
+</body></html>`;
+}

@@ -25,6 +25,7 @@ export type ContentMessage =
   | { type: "channel:context"; channelId?: string; handle?: string; name?: string }
   | { type: "watched:list" }
   | { type: "budget:snooze"; minutes: number }
+  | { type: "video:lookup"; videoId: string }
   | { type: "lists:for-video"; videoId: string }
   | { type: "lists:set"; info: VideoInfo; listIds: string[]; note?: string; newListName?: string }
   | { type: "app:sync"; data: ExportFile };
@@ -98,6 +99,7 @@ export interface ResponseMap {
   "channel:context": ChannelContext;
   "watched:list": { videoIds: string[] };
   "budget:snooze": null;
+  "video:lookup": { title?: string; channelName?: string; channelHandle?: string } | null;
   "lists:for-video": ListsForVideo;
   "lists:set": ListsForVideo;
   "app:sync": ExportFile;

@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
-import { fakeChannelPage, fakeLockupPlaylistPage, fakePlaylistPage, fakeWatchPage } from "./fake-youtube.mjs";
+import { fakeChannelPage, fakeHomePage, fakeLockupPlaylistPage, fakePlaylistPage, fakeWatchPage } from "./fake-youtube.mjs";
 
 // Resolved with require so a globally installed Playwright works too.
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -25,6 +25,16 @@ const context = await chromium.launchPersistentContext(userDataDir, {
 
 await context.route("https://www.youtube.com/**", (route) => {
   const url = new URL(route.request().url());
+  if (url.pathname === "/") {
+    return route.fulfill({ contentType: "text/html", body: fakeHomePage() });
+  }
+  if (url.pathname === "/oembed") {
+    // Only the newer-layout home video is known; everything else looks deleted.
+    const known = (url.searchParams.get("url") ?? "").includes("homevideo02");
+    return known
+      ? route.fulfill({ contentType: "application/json", body: JSON.stringify({ title: "Newer layout video", author_name: "Newer Creator", author_url: "https://www.youtube.com/@newercreator" }) })
+      : route.fulfill({ status: 404, body: "Not Found" });
+  }
   if (url.pathname.startsWith("/@handleonly")) {
     return route.fulfill({ contentType: "text/html", body: fakeChannelPage({ channelId: "UChandleonlyxxxxxxxxxx", name: "Handle Only", videos: 10, handle: "@HandleOnly" }) });
   }
@@ -300,6 +310,36 @@ await lockupReview.getByText("75 videos from").waitFor({ timeout: 60_000 });
 await lockupReview.getByText("Lockup video 0", { exact: true }).waitFor();
 await lockupReview.getByText("Lockup Creator · 4:00").first().waitFor();
 console.log("Collected a playlist in the newer layout");
+
+// Log or save straight from the ⋮ menu of a tile on the home page.
+await page.goto("https://www.youtube.com/");
+await page.locator("#menu-1 button").click();
+const menuLog = page.locator("tp-yt-paper-listbox [data-iytdb=menu-item]").getByRole("button", { name: "Log in iYTDB" });
+await menuLog.click();
+assert.ok(!(await page.locator("tp-yt-iron-dropdown").isVisible()), "YouTube's menu closes");
+const homeDialog = page.locator("[data-iytdb=dialog-host]").last();
+await homeDialog.getByRole("button", { name: "4.5 stars" }).click();
+await homeDialog.getByRole("button", { name: "Save", exact: true }).click();
+await homeDialog.locator(".backdrop").waitFor({ state: "detached" });
+{
+  const db = await readDb();
+  assert.equal(db.diary.find((e) => e.videoId === "homevideo01")?.rating, 4.5, "logged from the menu");
+  assert.equal(db.videos.find((v) => v.id === "homevideo01")?.title, "Home tile video");
+  assert.equal(db.videos.find((v) => v.id === "homevideo01")?.durationSec, 754);
+}
+await page.locator("#menu-2").click();
+await page.locator("[data-iytdb=menu-item]").getByRole("button", { name: "Save to iYTDB list" }).click();
+const saveDialog = page.locator("[data-iytdb=dialog-host]").last();
+await saveDialog.getByRole("button", { name: "Save", exact: true }).click();
+await saveDialog.locator(".backdrop").waitFor({ state: "detached" });
+{
+  const db = await readDb();
+  assert.ok(db.lists.find((l) => l.id === "watch-later").items.some((i) => i.videoId === "homevideo02"), "saved to Watch later from the menu");
+  const v = db.videos.find((x) => x.id === "homevideo02");
+  assert.equal(v?.title, "Newer layout video");
+  assert.ok(["@newercreator"].includes(v?.channelId) || db.channels.some((c) => c.id === v?.channelId && c.handle === "@newercreator"), "creator found through oEmbed");
+}
+console.log("Logged and saved from YouTube's ⋮ menu");
 
 // When a video ends: autoplay is stopped and the log dialog opens.
 await page.goto("https://www.youtube.com/watch?v=endingvid01");

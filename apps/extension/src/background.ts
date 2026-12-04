@@ -21,7 +21,7 @@ import {
   saveDiaryLog,
   withPositionTime,
 } from "@iytdb/core";
-import { ChannelDetailsFiller, VideoChannelChecker } from "./channel-details";
+import { ChannelDetailsFiller, handleFromAuthorUrl, VideoChannelChecker, type OEmbed } from "./channel-details";
 import { matchesPattern } from "./match-pattern";
 import { PENDING_IMPORT_KEY, type BudgetReminder, type ChannelContext, type ContentMessage, type ListsForVideo, type OpenVideoResponse, type PendingImport, type ResponseMap, type VideoContext } from "./messages";
 
@@ -231,6 +231,23 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
       }
       await setVideoLists(store, message.info.videoId, ids, message.note);
       return listsForVideo(message.info.videoId);
+    }
+    case "video:lookup": {
+      // Title and creator from YouTube's public oEmbed endpoint.
+      try {
+        const url = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${message.videoId}`)}`;
+        const res = await fetch(url, { credentials: "omit" });
+        if (!res.ok) return null;
+        const embed = (await res.json()) as OEmbed;
+        const channelHandle = handleFromAuthorUrl(embed.author_url);
+        return {
+          ...(embed.title ? { title: embed.title } : {}),
+          ...(embed.author_name ? { channelName: embed.author_name } : {}),
+          ...(channelHandle ? { channelHandle } : {}),
+        };
+      } catch {
+        return null;
+      }
     }
     case "budget:snooze":
       await chrome.storage.local.set({ budgetSnoozeUntil: Date.now() + message.minutes * 60_000 });

@@ -316,6 +316,19 @@ export function openSaveDialog({ info, lists, container, onSaved }: SaveDialogOp
   container.append(backdrop);
 }
 
+/** A shadow root on the page for showing the dialogs outside the Log bar (e.g. from a ⋮ menu). */
+export function createDialogHost(): ShadowRoot {
+  const host = document.createElement("div");
+  host.setAttribute("data-iytdb", "dialog-host");
+  host.style.cssText = palette();
+  const shadow = host.attachShadow({ mode: "open" });
+  const style = document.createElement("style");
+  style.textContent = STYLE;
+  shadow.append(style);
+  document.body.append(host);
+  return shadow;
+}
+
 /** Where to put the bar: right after the Subscribe button, so it lines up with it. */
 const AFTER = ["ytd-watch-metadata #owner #subscribe-button", "ytd-watch-metadata #owner ytd-subscribe-button-renderer", "#owner #subscribe-button"];
 /** Fallbacks: just before these elements. */

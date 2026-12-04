@@ -7,6 +7,7 @@ import type { VideoInfo } from "@iytdb/core";
 import { channelFromUrl } from "./channel-info";
 import { ChannelRing } from "./channel-ring";
 import { LogBar } from "./log-ui";
+import { startMenuItems } from "./menu-items";
 import { setUnwatchedOnly, startWatchedTags } from "./watched-tags";
 import { PlaylistButton, playlistIdFromUrl } from "./playlist-button";
 import { isMiniplayerActive } from "./player";
@@ -124,4 +125,5 @@ chrome.runtime.onMessage.addListener((message: { type?: string }, sender, sendRe
 });
 
 startWatchedTags();
+startMenuItems();
 handleLocation();
