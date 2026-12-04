@@ -26,7 +26,17 @@ Everything stays on your device. There is no account and no server.
 - **Continue watching** – iYTDB remembers where you left off and, when you reopen a video, offers
   to resume (or resumes automatically, with a "Start over" option). A link with `?t=` always wins.
 - **Diary** – finished videos are logged automatically, once per day, with rewatches detected.
-  Rate them with half stars, like them and add notes.
+  Rate them with half stars, like them, add notes and tags, and filter by tag.
+- **Categories** – each video keeps YouTube's category; a creator's category is the most common
+  one among their videos unless you set your own. The overview shows watch time by category and
+  the creators list can be filtered by it.
+- **Lists and Watch later** – save videos to a built-in Watch later queue or your own lists, each
+  with a note, from YouTube (*Save* next to *Log*) or from a video's page; reorder them and see
+  which you've watched.
+- **Goals** – a daily time budget with a gentle reminder on YouTube once it's used up, and a
+  weekly goal of videos to finish, both with progress on the overview and in the popup.
+- **Recap** – a "wrapped"-style recap for any month and a year in review: totals compared with the
+  previous period, top creators, videos and categories, highlights and your highest rated videos.
 - **Log from anywhere** – a *Log* button on YouTube watch pages and a *Now watching* card in the
   toolbar popup add the current video to the diary (date, rating, like, rewatch, notes). Logging a
   video counts its full length as watched that day, whatever tracking caught.
@@ -35,9 +45,12 @@ Everything stays on your device. There is no account and no server.
   log and set their dates, ratings, likes and notes before saving.
 - **History** – one entry per video per day, showing where you are in the video now (it follows
   skips forward and back) and the watch time that counts for it, searchable.
-- **Your data** – export to JSON, import by merging or replacing, demo data to try things out.
+- **Your data** – export to JSON (optionally encrypted with a passphrase), import by merging or
+  replacing, demo data to try things out.
 - **Sync** – the app and the extension merge their histories automatically when both are in the
-  same browser; between devices, export on one and import (merge) on the other.
+  same browser. Between devices, turn on *Encrypted sync*: your history is encrypted on the
+  device (AES-256-GCM, key derived from your passphrase) and kept in a private GitHub Gist, so
+  GitHub only sees encrypted data; every device with the same token and passphrase merges in.
 - Its own look: flat surfaces, a saturated accent, Bricolage Grotesque and JetBrains Mono type
   and a two-tone icon set; dark, black, light or system theme with eight accent colours, a side
   rail on desktop and a tab bar on phones.
@@ -148,11 +161,6 @@ include the licence texts.
 
 Ideas for what comes next:
 
-- Year in review / monthly recap ("your YouTube wrapped")
-- Watch goals and limits (e.g. a daily time budget with a gentle reminder)
-- Tags, lists and a watch-later queue with notes
-- Categories/genres per creator and stats by category
 - Import from Google Takeout watch history
-- Optional end-to-end encrypted sync between devices
 - Native wrappers: Tauri for desktop, Capacitor for Android/iOS, Safari extension for iOS/macOS
 - Publishing the extension to the Chrome Web Store and addons.mozilla.org
