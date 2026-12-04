@@ -1,6 +1,7 @@
 import { channelStats, dayKeyToDate, formatDuration, toDayKey, videoStats, type VideoStat } from "@iytdb/core";
 import { useMemo } from "react";
 import { DailyChart } from "../components/charts";
+import { CategoryEditor } from "../components/CategoryEditor";
 import { Avatar, ChannelOnYouTube, Empty, StatTile, VideoCard } from "../components/common";
 import { useSnapshot } from "../data";
 import { formatDay, plural, relativeTime } from "../format";
@@ -61,6 +62,7 @@ export function Creator({ channelId: param }: { channelId: string }) {
             <p>
               {channel?.handle && <span>{channel.handle} · </span>}#{rank} most watched creator
             </p>
+            {channel && <CategoryEditor channel={channel} />}
           </div>
         </div>
         <ChannelOnYouTube channelId={channelId}>Open on YouTube ↗</ChannelOnYouTube>

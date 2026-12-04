@@ -173,3 +173,32 @@ describe("settings", () => {
     expect(container.textContent).toContain("Remove demo data");
   });
 });
+
+describe("categories", () => {
+  it("shows YouTube categories, lets you set your own and filters creators by them", async () => {
+    const { container, store } = await mount(true);
+    await goTo("/");
+    expect(container.textContent).toContain("By category");
+    expect(container.textContent).toContain("Howto & Style");
+
+    await goTo("/creators/demo-UC00");
+    expect(container.textContent).toContain("from YouTube");
+    const { act } = await import("react");
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Add a category"]')!;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setter.call(input, "Cooking");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      input.form!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect((await store.get("channels", "demo-UC00"))!.categories).toEqual(["Howto & Style", "Cooking"]);
+
+    await goTo("/creators");
+    const chip = [...container.querySelectorAll("button.chip")].find((b) => b.textContent === "Cooking")!;
+    await act(async () => chip.click());
+    expect(container.querySelectorAll(".creator-row")).toHaveLength(1);
+  });
+});

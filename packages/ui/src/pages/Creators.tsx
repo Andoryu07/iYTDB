@@ -1,4 +1,4 @@
-import { channelStats, formatDuration, type ChannelStat, type TimeRange } from "@iytdb/core";
+import { categoriesByCreator, categoryStats, channelStats, UNCATEGORIZED, formatDuration, type ChannelStat, type TimeRange } from "@iytdb/core";
 import { useMemo, useState } from "react";
 import { Avatar, ChannelLink, Empty } from "../components/common";
 import { useSnapshot } from "../data";
@@ -26,15 +26,23 @@ export function Creators() {
   const [sort, setSort] = useState<SortKey>("time");
   const [period, setPeriod] = useState<Period>("all");
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<string | null>(null);
 
+  const categories = useMemo(() => categoriesByCreator(data), [data]);
+  const categoryNames = useMemo(() => categoryStats(data).map((c) => c.category), [data]);
   const stats = useMemo(() => channelStats(data, rangeFor(period)), [data, period]);
   const total = stats.reduce((sum, s) => sum + s.watchedSec, 0) || 1;
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return stats
       .filter((s) => !q || s.name.toLowerCase().includes(q) || (channels.get(s.channelId)?.handle ?? "").toLowerCase().includes(q))
+      .filter((s) => {
+        if (!category) return true;
+        const cats = categories.get(s.channelId) ?? [];
+        return category === UNCATEGORIZED ? cats.length === 0 : cats.includes(category);
+      })
       .sort(SORTS[sort].compare);
-  }, [stats, sort, query, channels]);
+  }, [stats, sort, query, channels, category, categories]);
   const rank = new Map(stats.map((s, i) => [s.channelId, i + 1]));
 
   return (
@@ -45,6 +53,18 @@ export function Creators() {
           <p>{plural(stats.length, "creator")} watched</p>
         </div>
       </div>
+      {categoryNames.length > 1 && (
+        <div className="chips" role="group" aria-label="Category" style={{ marginBottom: 12 }}>
+          <button type="button" className="chip" aria-pressed={category === null} onClick={() => setCategory(null)}>
+            All
+          </button>
+          {categoryNames.map((c) => (
+            <button key={c} type="button" className="chip" aria-pressed={category === c} onClick={() => setCategory(c)}>
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="toolbar">
         <input className="input" type="search" placeholder="Search creators" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search creators" />
         <select className="select" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort by">

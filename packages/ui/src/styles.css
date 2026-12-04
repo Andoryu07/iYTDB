@@ -392,3 +392,11 @@
 .icon .duo-stroke { opacity: 0.35; }
 .nav a.active .icon .duo { opacity: 0.4; }
 .diary-icons .fav .icon path { fill: currentColor; }
+
+/* ---------- Categories ---------- */
+.category-editor { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.chip.static { display: inline-flex; align-items: center; gap: 6px; cursor: default; color: var(--text); }
+.chip.auto { background: transparent; border: 1px dashed var(--border-strong); }
+.chip-x { border: 0; background: transparent; color: var(--text-3); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 0 0 2px; }
+.chip-x:hover { color: var(--danger); }
+.category-row .share { flex: 1; }

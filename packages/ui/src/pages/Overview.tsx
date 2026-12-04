@@ -1,4 +1,4 @@
-import { channelStats, continueWatching, formatDuration, formatTimestamp, ratingStars, sortDiary, summary } from "@iytdb/core";
+import { categoryStats, channelStats, continueWatching, formatDuration, formatTimestamp, ratingStars, sortDiary, summary } from "@iytdb/core";
 import { useMemo } from "react";
 import { DailyChart, HourChart } from "../components/charts";
 import { Avatar, ChannelLink, Empty, StatTile, VideoCard, VideoLink } from "../components/common";
@@ -10,6 +10,7 @@ export function Overview() {
   const { data, stats, videos, channels } = useSnapshot();
   const s = useMemo(() => summary(stats, Date.now()), [stats]);
   const creators = useMemo(() => channelStats(stats).slice(0, 5), [stats]);
+  const byCategory = useMemo(() => categoryStats(stats).filter((c) => c.watchedSec > 0 || c.videoCount > 0).slice(0, 8), [stats]);
   const resume = useMemo(() => continueWatching(data.progress, data.settings.minResumeSec, 4), [data]);
   const recent = useMemo(() => sortDiary(data.diary).slice(0, 5), [data]);
 
@@ -143,6 +144,30 @@ export function Overview() {
           )}
         </section>
       </div>
+
+      {byCategory.length > 0 && (
+        <section className="card section">
+          <div className="section-head" style={{ padding: "14px 16px 0" }}>
+            <h2>By category</h2>
+            <Link to="/creators">Creators</Link>
+          </div>
+          <ul className="list">
+            {byCategory.map((c) => (
+              <li key={c.category} className="row category-row">
+                <span style={{ width: 170, flex: "none", fontWeight: 600 }} className="ellipsis">
+                  {c.category}
+                </span>
+                <div className="share" aria-hidden>
+                  <span style={{ width: `${(c.watchedSec / (byCategory[0]?.watchedSec || 1)) * 100}%` }} />
+                </div>
+                <span className="num muted small" style={{ width: 150, flex: "none", textAlign: "right" }}>
+                  {formatDuration(c.watchedSec)} · {plural(c.videoCount, "video")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="section">
         <HourChart sessions={stats.sessions} />
