@@ -18,6 +18,8 @@ export interface SyncConfig {
   /** Found or created on the first sync. */
   gistId?: string;
   lastSyncedAt?: number;
+  /** Why the last automatic sync failed, if it did. */
+  lastError?: string;
 }
 
 export interface SyncResult {

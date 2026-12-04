@@ -16,6 +16,7 @@ import { Settings } from "./pages/Settings";
 import { Welcome } from "./pages/Welcome";
 import { VideoPage } from "./pages/VideoPage";
 import { Router, useHashPath, type Route } from "./router";
+import { localSyncStorage, type SyncStorage } from "./sync-storage";
 import { applyTheme } from "./theme";
 
 export interface DashboardProps {
@@ -30,6 +31,8 @@ export interface DashboardProps {
   extraRoutes?: Route[];
   /** Called after the dashboard changes data (e.g. to refresh YouTube tabs). */
   onDataChanged?(): void;
+  /** Where this device keeps its encrypted sync settings (defaults to localStorage). */
+  syncStorage?: SyncStorage;
 }
 
 const NAV = [
@@ -75,15 +78,15 @@ function Nav({ logoSrc }: { logoSrc?: string | undefined }) {
   );
 }
 
-function Content({ settingsExtra, extraRoutes = [] }: { settingsExtra?: ReactNode; extraRoutes?: Route[] }) {
+function Content({ settingsExtra, extraRoutes = [], syncStorage }: { settingsExtra?: ReactNode; extraRoutes?: Route[]; syncStorage: SyncStorage }) {
   const { data, error } = useData();
   if (error) return <Empty title="Could not load your data">{error.message}</Empty>;
   if (!data) return <div className="empty">Loading…</div>;
-  const routes = [...baseRoutes, ...extraRoutes, { path: "/settings", render: () => <Settings extra={settingsExtra} /> }];
+  const routes = [...baseRoutes, ...extraRoutes, { path: "/settings", render: () => <Settings extra={settingsExtra} syncStorage={syncStorage} /> }];
   return <Router routes={routes} fallback={<Empty title="Page not found" />} />;
 }
 
-export function Dashboard({ store, logoSrc, settingsExtra, services, extraRoutes, onDataChanged }: DashboardProps) {
+export function Dashboard({ store, logoSrc, settingsExtra, services, extraRoutes, onDataChanged, syncStorage = localSyncStorage }: DashboardProps) {
   useEffect(() => applyTheme(), []);
   return (
     <DataProvider store={store} {...(onDataChanged ? { onChange: onDataChanged } : {})}>
@@ -92,7 +95,7 @@ export function Dashboard({ store, logoSrc, settingsExtra, services, extraRoutes
         <div className="shell">
           <Nav logoSrc={logoSrc} />
           <main className="main">
-            <Content settingsExtra={settingsExtra} {...(extraRoutes ? { extraRoutes } : {})} />
+            <Content settingsExtra={settingsExtra} syncStorage={syncStorage} {...(extraRoutes ? { extraRoutes } : {})} />
           </main>
         </div>
       </div>

@@ -7,6 +7,7 @@ export { LogForm, emptyLogValues, type LogFormValues, type LogFormProps } from "
 export { StarInput } from "./components/StarInput";
 export { TagInput } from "./components/TagInput";
 export { GoalsCard } from "./components/Goals";
+export { localSyncStorage, type SyncStorage } from "./sync-storage";
 export { Avatar, Thumbnail } from "./components/common";
 export { BulkLog, type BulkLogProps } from "./pages/BulkLog";
 export { Empty } from "./components/common";

@@ -281,3 +281,53 @@ describe("recap", () => {
     expect(container.textContent).toContain("Biggest month");
   });
 });
+
+describe("encrypted sync settings", () => {
+  it("turns sync on with a token and passphrase and keeps them out of the store", async () => {
+    const calls: string[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: string | URL | Request, init: RequestInit = {}) => {
+      const url = new URL(String(input));
+      calls.push(`${init.method ?? "GET"} ${url.pathname}`);
+      if (url.pathname === "/gists" && (init.method ?? "GET") === "GET") return new Response("[]", { status: 200 });
+      if (url.pathname === "/gists" && init.method === "POST") {
+        const body = JSON.parse(String(init.body));
+        expect(body.public).toBe(false);
+        expect(body.files["iytdb-sync.json"].content).not.toContain("Pixel Kitchen");
+        return new Response(JSON.stringify({ id: "gist123", files: {} }), { status: 201 });
+      }
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+    try {
+      const saved: unknown[] = [];
+      const storage = { load: async () => null, save: async (c: unknown) => void saved.push(c) };
+      const { MemoryStore, demoSnapshot, replaceSnapshot } = await import("@iytdb/core");
+      const store = new MemoryStore();
+      await replaceSnapshot(store, demoSnapshot(Date.now()));
+      const r = await render(<Dashboard store={store} syncStorage={storage} />);
+      cleanup = r.unmount;
+      await goTo("/settings");
+      const { act } = await import("react");
+      const type = async (label: string, text: string) => {
+        const el = r.container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+        await act(async () => {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, text);
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        return el;
+      };
+      await type("GitHub token", "ghp_test");
+      const pass = await type("Sync passphrase", "a long passphrase");
+      await act(async () => {
+        pass.form!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+        await new Promise((res) => setTimeout(res, 3000));
+      });
+      expect(calls).toEqual(["GET /gists", "POST /gists"]);
+      expect(saved[0]).toMatchObject({ token: "ghp_test", passphrase: "a long passphrase", gistId: "gist123" });
+      expect(r.container.textContent).toContain("Sync is on");
+      expect(JSON.stringify(await store.getSettings())).not.toContain("ghp_test");
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  }, 15_000);
+});

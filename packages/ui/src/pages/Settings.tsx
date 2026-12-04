@@ -1,5 +1,9 @@
 import {
+  decryptJson,
   demoSnapshot,
+  encryptJson,
+  isEncryptedFile,
+  type EncryptedFile,
   exportFileName,
   exportSnapshot,
   isDemoData,
@@ -14,6 +18,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { useSnapshot } from "../data";
 import { downloadText, readFileText } from "../download";
 import { plural } from "../format";
+import { SyncSettings } from "../components/SyncSettings";
+import type { SyncStorage } from "../sync-storage";
 import { ACCENTS, getAccent, getTheme, setAccent, setTheme, THEMES, type ThemeChoice } from "../theme";
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange(v: boolean): void }) {
@@ -32,7 +38,7 @@ function counts(s: Snapshot): string {
   return `${plural(s.videos.length, "video")}, ${plural(s.sessions.length, "session")}, ${plural(s.diary.length, "diary entry", "diary entries")}`;
 }
 
-export function Settings({ extra }: { extra?: ReactNode }) {
+export function Settings({ extra, syncStorage }: { extra?: ReactNode; syncStorage: SyncStorage }) {
   const { data, store, mutate } = useSnapshot();
   const settings = data.settings;
   const [theme, setThemeState] = useState<ThemeChoice>(getTheme);
@@ -40,6 +46,9 @@ export function Settings({ extra }: { extra?: ReactNode }) {
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [pending, setPending] = useState<Snapshot | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [passMode, setPassMode] = useState<"export" | "import" | null>(null);
+  const [backupPass, setBackupPass] = useState("");
+  const [encrypted, setEncrypted] = useState<{ name: string; file: EncryptedFile } | null>(null);
 
   const update = (patch: Partial<SettingsType>) => mutate((s) => s.putSettings({ ...settings, ...patch }));
 
@@ -49,10 +58,47 @@ export function Settings({ extra }: { extra?: ReactNode }) {
     setMessage({ text: `Exported ${counts(snapshot)}.` });
   };
 
+  const exportEncrypted = async () => {
+    if (backupPass.length < 8) return setMessage({ text: "Use a passphrase of at least 8 characters.", error: true });
+    const snapshot = await loadSnapshot(store);
+    const file = await encryptJson(exportSnapshot(snapshot), backupPass);
+    downloadText(exportFileName().replace(/\.json$/, ".encrypted.json"), JSON.stringify(file));
+    setBackupPass("");
+    setPassMode(null);
+    setMessage({ text: `Exported ${counts(snapshot)}, encrypted. Keep the passphrase safe: without it the file can't be opened.` });
+  };
+
+  const decryptPending = async () => {
+    if (!encrypted) return;
+    try {
+      const parsed = parseExport(await decryptJson(encrypted.file, backupPass));
+      setEncrypted(null);
+      setBackupPass("");
+      setPassMode(null);
+      setPending(parsed);
+      setMessage({ text: `${encrypted.name}: ${counts(parsed)}. Merge it with your data or replace everything?` });
+    } catch (err) {
+      setMessage({ text: err instanceof Error ? err.message : String(err), error: true });
+    }
+  };
+
   const pickFile = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const parsed = parseExport(await readFileText(file));
+      const text = await readFileText(file);
+      let json: unknown;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        json = text;
+      }
+      if (isEncryptedFile(json)) {
+        setEncrypted({ name: file.name, file: json });
+        setPassMode("import");
+        setMessage({ text: `${file.name} is encrypted. Enter its passphrase to open it.` });
+        return;
+      }
+      const parsed = parseExport(json);
       setPending(parsed);
       setMessage({ text: `${file.name}: ${counts(parsed)}. Merge it with your data or replace everything?` });
     } catch (err) {
@@ -262,6 +308,8 @@ export function Settings({ extra }: { extra?: ReactNode }) {
 
       {extra}
 
+      <SyncSettings storage={syncStorage} />
+
       <section className="card section">
         <div className="section-head" style={{ padding: "14px 16px 0" }}>
           <h2>Your data</h2>
@@ -275,6 +323,9 @@ export function Settings({ extra }: { extra?: ReactNode }) {
           <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
             <button type="button" className="btn primary" onClick={() => void exportData()}>
               Export (JSON)
+            </button>
+            <button type="button" className="btn" onClick={() => setPassMode(passMode === "export" ? null : "export")}>
+              Export encrypted…
             </button>
             <button type="button" className="btn" onClick={() => fileInput.current?.click()}>
               Import…
@@ -294,6 +345,30 @@ export function Settings({ extra }: { extra?: ReactNode }) {
               Delete all data
             </button>
           </div>
+          {passMode && (
+            <form
+              className="row"
+              style={{ gap: 8, flexWrap: "wrap" }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void (passMode === "export" ? exportEncrypted() : decryptPending());
+              }}
+            >
+              <input
+                className="input"
+                type="password"
+                autoComplete={passMode === "export" ? "new-password" : "current-password"}
+                placeholder={passMode === "export" ? "Passphrase for the backup (8+ characters)" : "Backup passphrase"}
+                value={backupPass}
+                onChange={(e) => setBackupPass(e.target.value)}
+                aria-label="Backup passphrase"
+                style={{ flex: "1 1 260px", maxWidth: 360 }}
+              />
+              <button type="submit" className="btn primary">
+                {passMode === "export" ? "Export encrypted" : "Open backup"}
+              </button>
+            </form>
+          )}
           {message && (
             <div className={message.error ? "notice error" : "notice"} role="status">
               {message.text}
