@@ -158,7 +158,7 @@ export class ChannelRing {
         </svg>
         <span class="pct">${percent === null ? "–" : `${percent}%`}</span>
       </span>
-      <span class="text"><strong></strong><span>iYTDB</span></span>`;
+      <span class="text"><strong></strong></span>`;
     button.querySelector("strong")!.textContent = text;
     button.setAttribute("aria-label", `${text}${percent === null ? "" : ` (${percent}%)`}`);
     if (ctx.channelId) {
