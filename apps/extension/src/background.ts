@@ -138,6 +138,7 @@ async function listsForVideo(videoId: string): Promise<ListsForVideo> {
 }
 
 let lastBudgetCheck = 0;
+let lastBudgetLimit: number | undefined;
 
 /**
  * Once today's watch time passes the daily budget, returns a reminder: once a
@@ -147,8 +148,10 @@ async function budgetReminder(): Promise<BudgetReminder | undefined> {
   const settings = await store.getSettings();
   if (!settings.dailyLimitMin) return undefined;
   const now = Date.now();
-  if (now - lastBudgetCheck < 60_000) return undefined;
+  // Check at most once a minute, but straight away after the budget was changed.
+  if (now - lastBudgetCheck < 60_000 && settings.dailyLimitMin === lastBudgetLimit) return undefined;
   lastBudgetCheck = now;
+  lastBudgetLimit = settings.dailyLimitMin;
   const today = toDayKey(now);
   const { budgetRemindedOn, budgetSnoozeUntil = 0 } = (await chrome.storage.local.get(["budgetRemindedOn", "budgetSnoozeUntil"])) as {
     budgetRemindedOn?: string;
