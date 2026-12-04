@@ -17,3 +17,4 @@ export * from "./history";
 export * from "./categories";
 export * from "./lists";
 export * from "./goals";
+export * from "./recap";
