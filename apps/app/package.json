@@ -13,7 +13,8 @@
     "@iytdb/core": "*",
     "@iytdb/ui": "*",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "@capacitor/core": "^8.3.8"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
