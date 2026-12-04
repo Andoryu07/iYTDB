@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exportFileName, exportSnapshot, ImportError, mergeSnapshots, parseExport } from "../src/transfer";
 import { DEFAULT_SETTINGS, type Snapshot } from "../src/types";
 
-const empty = (): Snapshot => ({ channels: [], videos: [], sessions: [], progress: [], diary: [], settings: { ...DEFAULT_SETTINGS } });
+const empty = (): Snapshot => ({ channels: [], videos: [], sessions: [], progress: [], diary: [], lists: [], settings: { ...DEFAULT_SETTINGS } });
 
 const snap = (): Snapshot => ({
   ...empty(),

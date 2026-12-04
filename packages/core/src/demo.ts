@@ -1,4 +1,5 @@
 import { createDiaryEntry } from "./diary";
+import { newWatchLater } from "./lists";
 import { isCompleted } from "./progress";
 import { toDayKey } from "./time";
 import { DEFAULT_SETTINGS, type Channel, type DiaryEntry, type Progress, type Rating, type Snapshot, type Video, type WatchSession } from "./types";
@@ -114,7 +115,13 @@ export function demoSnapshot(now = Date.now(), days = 45, seed = 7): Snapshot {
       };
     });
 
-  return { channels, videos, sessions, progress, diary, settings: { ...DEFAULT_SETTINGS } };
+  // A few unwatched videos queued up to watch later.
+  const queued = videos.filter((v) => !progressAt.has(v.id)).slice(0, 3);
+  const later = newWatchLater(start);
+  later.items = queued.map((v, i) => (i === 0 ? { videoId: v.id, addedAt: start, note: "Recommended by a friend" } : { videoId: v.id, addedAt: start }));
+  later.updatedAt = now;
+
+  return { channels, videos, sessions, progress, diary, lists: [later], settings: { ...DEFAULT_SETTINGS } };
 }
 
 export function isDemoData(snapshot: Pick<Snapshot, "channels">): boolean {

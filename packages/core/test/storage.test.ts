@@ -22,6 +22,7 @@ const sample: Snapshot = {
   ],
   progress: [{ videoId: "abcdefghijk", positionSec: 1, durationSec: 600, completed: false, updatedAt: 2 }],
   diary: [{ id: "d1", videoId: "abcdefghijk", watchedOn: "2024-01-01", loggedAt: 2, rewatch: false, auto: true }],
+  lists: [{ id: "watch-later", name: "Watch later", builtIn: "watch-later", items: [{ videoId: "abcdefghijk", note: "later", addedAt: 3 }], createdAt: 1, updatedAt: 3 }],
   settings: { ...DEFAULT_SETTINGS, autoResume: true },
 };
 

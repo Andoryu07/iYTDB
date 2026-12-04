@@ -86,6 +86,7 @@ export function Settings({ extra }: { extra?: ReactNode }) {
         sessions: current.sessions.filter((x) => !isDemo(x.videoId)),
         progress: current.progress.filter((p) => !isDemo(p.videoId)),
         diary: current.diary.filter((e) => !isDemo(e.videoId)),
+        lists: current.lists.map((l) => ({ ...l, items: l.items.filter((i) => !isDemo(i.videoId)) })),
         settings: current.settings,
       });
     }).then(() => setMessage({ text: "Demo data removed." }));

@@ -1,7 +1,8 @@
 import type { Settings } from "../types";
 import { COLLECTIONS, withDefaultSettings, type CollectionName, type Collections, type Store } from "./store";
 
-const DB_VERSION = 1;
+/** 1: initial collections. 2: lists. */
+const DB_VERSION = 2;
 const META = "meta";
 
 function promisify<T>(req: IDBRequest<T>): Promise<T> {
@@ -22,19 +23,22 @@ function done(tx: IDBTransaction): Promise<void> {
 export function openDatabase(name: string, factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = factory.open(name, DB_VERSION);
-    req.onupgradeneeded = () => {
+    req.onupgradeneeded = (event) => {
       const db = req.result;
-      db.createObjectStore("channels", { keyPath: "id" });
-      const videos = db.createObjectStore("videos", { keyPath: "id" });
-      videos.createIndex("channelId", "channelId");
-      const sessions = db.createObjectStore("sessions", { keyPath: "id" });
-      sessions.createIndex("videoId", "videoId");
-      sessions.createIndex("startedAt", "startedAt");
-      db.createObjectStore("progress", { keyPath: "videoId" });
-      const diary = db.createObjectStore("diary", { keyPath: "id" });
-      diary.createIndex("videoId", "videoId");
-      diary.createIndex("watchedOn", "watchedOn");
-      db.createObjectStore(META);
+      if (event.oldVersion < 1) {
+        db.createObjectStore("channels", { keyPath: "id" });
+        const videos = db.createObjectStore("videos", { keyPath: "id" });
+        videos.createIndex("channelId", "channelId");
+        const sessions = db.createObjectStore("sessions", { keyPath: "id" });
+        sessions.createIndex("videoId", "videoId");
+        sessions.createIndex("startedAt", "startedAt");
+        db.createObjectStore("progress", { keyPath: "videoId" });
+        const diary = db.createObjectStore("diary", { keyPath: "id" });
+        diary.createIndex("videoId", "videoId");
+        diary.createIndex("watchedOn", "watchedOn");
+        db.createObjectStore(META);
+      }
+      if (event.oldVersion < 2) db.createObjectStore("lists", { keyPath: "id" });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);

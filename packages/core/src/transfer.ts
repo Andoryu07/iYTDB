@@ -1,6 +1,7 @@
 import { isRating } from "./diary";
 import { withDefaultSettings } from "./storage/store";
-import type { Channel, DiaryEntry, Progress, Snapshot, Video, WatchSession } from "./types";
+import { mergeLists } from "./lists";
+import type { Channel, DiaryEntry, ListItem, Progress, Snapshot, Video, VideoList, WatchSession } from "./types";
 
 export const EXPORT_FORMAT = "iytdb";
 export const EXPORT_VERSION = 1;
@@ -72,6 +73,18 @@ const isDiary: Check<DiaryEntry> = (v): v is DiaryEntry =>
   optStr(v, "note") &&
   (v.tags === undefined || (Array.isArray(v.tags) && v.tags.every((t) => typeof t === "string")));
 
+const isListItem = (v: unknown): v is ListItem => isObj(v) && str(v, "videoId") && num(v, "addedAt") && optStr(v, "note");
+
+const isList: Check<VideoList> = (v): v is VideoList =>
+  isObj(v) &&
+  str(v, "id") &&
+  str(v, "name") &&
+  optStr(v, "description") &&
+  Array.isArray(v.items) &&
+  v.items.every(isListItem) &&
+  num(v, "createdAt") &&
+  num(v, "updatedAt");
+
 function list<T>(data: Record<string, unknown>, key: string, check: Check<T>): T[] {
   const value = data[key] ?? [];
   if (!Array.isArray(value)) throw new ImportError(`"${key}" must be a list`);
@@ -103,6 +116,7 @@ export function parseExport(input: string | unknown): Snapshot {
     sessions: list(data, "sessions", isSession),
     progress: list(data, "progress", isProgress),
     diary: list(data, "diary", isDiary).map((e) => ({ ...e, auto: e.auto ?? false })),
+    lists: list(data, "lists", isList),
     settings: withDefaultSettings(isObj(data.settings) ? data.settings : undefined),
   };
 }
@@ -148,6 +162,7 @@ export function mergeSnapshots(local: Snapshot, incoming: Snapshot): Snapshot {
     videos: mergeBy(local.videos, incoming.videos, (v) => v.id, mergeMeta),
     sessions: mergeBy(local.sessions, incoming.sessions, (s) => s.id, (x, y) => (y.watchedSec > x.watchedSec ? y : x)),
     progress: mergeBy(local.progress, incoming.progress, (p) => p.videoId, newer),
+    lists: mergeBy(local.lists ?? [], incoming.lists ?? [], (l) => l.id, mergeLists),
     diary: dedupedDiary.filter((e) => !e.auto || !manualDays.has(`${e.videoId}:${e.watchedOn}`)),
     settings: local.settings,
   };

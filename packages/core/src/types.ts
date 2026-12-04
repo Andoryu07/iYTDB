@@ -107,6 +107,25 @@ export const DEFAULT_SETTINGS: Settings = {
   trackShorts: true,
 };
 
+/** A video saved in a list, with your note about it. */
+export interface ListItem {
+  videoId: string;
+  note?: string;
+  addedAt: number;
+}
+
+/** Your own list of videos, or the built-in "Watch later" queue. */
+export interface VideoList {
+  id: string;
+  name: string;
+  description?: string;
+  items: ListItem[];
+  /** Set for lists iYTDB provides, which can't be deleted. */
+  builtIn?: "watch-later";
+  createdAt: number;
+  updatedAt: number;
+}
+
 /** A full copy of everything iYTDB stores. */
 export interface Snapshot {
   channels: Channel[];
@@ -114,5 +133,6 @@ export interface Snapshot {
   sessions: WatchSession[];
   progress: Progress[];
   diary: DiaryEntry[];
+  lists: VideoList[];
   settings: Settings;
 }

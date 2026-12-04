@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type Channel, type DiaryEntry, type Progress, type Settings, type Snapshot, type Video, type WatchSession } from "../types";
+import { DEFAULT_SETTINGS, type Channel, type DiaryEntry, type Progress, type Settings, type Snapshot, type Video, type VideoList, type WatchSession } from "../types";
 
 export interface Collections {
   channels: Channel;
@@ -6,11 +6,12 @@ export interface Collections {
   sessions: WatchSession;
   progress: Progress;
   diary: DiaryEntry;
+  lists: VideoList;
 }
 
 export type CollectionName = keyof Collections;
 
-export const COLLECTIONS: readonly CollectionName[] = ["channels", "videos", "sessions", "progress", "diary"];
+export const COLLECTIONS: readonly CollectionName[] = ["channels", "videos", "sessions", "progress", "diary", "lists"];
 
 /** Progress is keyed by video id, everything else by its own id. */
 export function keyOf<K extends CollectionName>(collection: K, value: Collections[K]): string {
@@ -31,15 +32,16 @@ export interface Store {
 }
 
 export async function loadSnapshot(store: Store): Promise<Snapshot> {
-  const [channels, videos, sessions, progress, diary, settings] = await Promise.all([
+  const [channels, videos, sessions, progress, diary, lists, settings] = await Promise.all([
     store.getAll("channels"),
     store.getAll("videos"),
     store.getAll("sessions"),
     store.getAll("progress"),
     store.getAll("diary"),
+    store.getAll("lists"),
     store.getSettings(),
   ]);
-  return { channels, videos, sessions, progress, diary, settings };
+  return { channels, videos, sessions, progress, diary, lists, settings };
 }
 
 /** Replaces everything in the store with the given snapshot. */
@@ -51,6 +53,7 @@ export async function replaceSnapshot(store: Store, snapshot: Snapshot): Promise
     store.putMany("sessions", snapshot.sessions),
     store.putMany("progress", snapshot.progress),
     store.putMany("diary", snapshot.diary),
+    store.putMany("lists", snapshot.lists ?? []),
     store.putSettings(snapshot.settings),
   ]);
 }
