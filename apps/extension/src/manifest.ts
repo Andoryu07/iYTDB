@@ -25,7 +25,7 @@ export function buildManifest(browser: TargetBrowser, version: string, options: 
     icons,
     action: { default_title: "iYTDB", default_popup: "popup.html", default_icon: icons },
     options_ui: { page: "dashboard.html#/settings", open_in_tab: true },
-    permissions: ["storage", "unlimitedStorage"],
+    permissions: ["storage", "unlimitedStorage", "alarms"],
     host_permissions: YOUTUBE_MATCHES,
     content_scripts: [
       {

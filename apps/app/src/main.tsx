@@ -3,6 +3,7 @@ import { IndexedDBStore } from "@iytdb/core";
 import { Dashboard } from "@iytdb/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { GistAutoSync } from "./GistAutoSync";
 import { InstallCard } from "./InstallCard";
 import { AutoSync, SyncCard } from "./SyncCard";
 
@@ -13,7 +14,12 @@ createRoot(document.getElementById("root")!).render(
     <Dashboard
       store={store}
       logoSrc="icons/icon-48.png"
-      services={<AutoSync />}
+      services={
+        <>
+          <AutoSync />
+          <GistAutoSync />
+        </>
+      }
       settingsExtra={
         <>
           <SyncCard />

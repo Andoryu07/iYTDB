@@ -5,6 +5,8 @@ import {
   createList,
   hasVideo,
   setVideoLists,
+  syncWithGist,
+  type SyncConfig,
   sortLists,
   toDayKey,
   watchedTodaySec,
@@ -257,6 +259,28 @@ chrome.runtime.onMessage.addListener((message: ContentMessage, sender, sendRespo
 });
 
 chrome.runtime.onStartup.addListener(() => scheduleChannelDetails(60_000));
+
+/** Encrypted sync runs every 30 minutes when it has been turned on in Settings. */
+const SYNC_ALARM = "iytdb-sync";
+chrome.alarms.get(SYNC_ALARM).then((alarm) => {
+  if (!alarm) void chrome.alarms.create(SYNC_ALARM, { periodInMinutes: 30, delayInMinutes: 1 });
+});
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === SYNC_ALARM) void backgroundSync();
+});
+
+async function backgroundSync(): Promise<void> {
+  const config = (await chrome.storage.local.get("syncConfig")).syncConfig as SyncConfig | undefined;
+  if (!config) return;
+  try {
+    const result = await syncWithGist(store, config);
+    const { lastError: _old, ...rest } = config;
+    await chrome.storage.local.set({ syncConfig: { ...rest, gistId: result.gistId, lastSyncedAt: result.at } });
+    if (result.merged) await diaryChanged();
+  } catch (err) {
+    await chrome.storage.local.set({ syncConfig: { ...config, lastError: err instanceof Error ? err.message : String(err) } });
+  }
+}
 
 chrome.runtime.onInstalled.addListener((details) => {
   // After an update, re-check stored videos (e.g. ones saved under the wrong creator).
