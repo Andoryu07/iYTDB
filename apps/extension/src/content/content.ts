@@ -10,7 +10,8 @@ import { LogBar } from "./log-ui";
 import { setUnwatchedOnly, startWatchedTags } from "./watched-tags";
 import { PlaylistButton, playlistIdFromUrl } from "./playlist-button";
 import { isMiniplayerActive } from "./player";
-import { hideToast, offerResume } from "./resume-toast";
+import { sendToBackground } from "../messages";
+import { hideToast, offerResume, showToast } from "./resume-toast";
 import { Watch, type WatchHooks } from "./watch";
 
 let logBar: LogBar | null = null;
@@ -21,6 +22,19 @@ function clearLogBar(): void {
 }
 
 const hooks: WatchHooks = {
+  onBudgetReminder(watch, { limitSec }) {
+    const hours = limitSec / 3600;
+    const budget = limitSec >= 3600 ? `${Number.isInteger(hours) ? hours : hours.toFixed(1)} h` : `${Math.round(limitSec / 60)} min`;
+    showToast(
+      watch.video?.closest(".html5-video-player") ?? null,
+      `You've reached today's <strong>${budget}</strong> YouTube budget. Maybe time for a break?`,
+      [
+        { label: "OK", primary: true, onClick: () => undefined },
+        { label: "Remind me in 15 min", onClick: () => void sendToBackground({ type: "budget:snooze", minutes: 15 }) },
+      ],
+      20_000,
+    );
+  },
   onOpen(watch, { decision, settings }) {
     clearLogBar();
     if (watch.info && watch.info.kind !== "short") logBar = new LogBar(watch.info);

@@ -1,5 +1,5 @@
 import { parseVideoUrl, WatchTracker, type ParsedVideoUrl, type VideoInfo, type WatchSession } from "@iytdb/core";
-import { sendToBackground, type OpenVideoResponse } from "../messages";
+import { sendToBackground, type BudgetReminder, type OpenVideoResponse } from "../messages";
 import { buildVideoInfo, isComplete, readDomInfo } from "./metadata";
 import { findVideoElement, isMiniplayerActive, readSample, waitFor } from "./player";
 import { CONTENT_SOURCE, isBridgeMessage, type ContentRequest, type RawPlayerInfo } from "./protocol";
@@ -33,6 +33,8 @@ function requestPlayerInfo(videoId: string, timeoutMs = 1000): Promise<RawPlayer
 export interface WatchHooks {
   /** Called once the video is identified and the background answered. */
   onOpen?(watch: Watch, response: OpenVideoResponse): void;
+  /** Called when today's watch time has passed the daily budget. */
+  onBudgetReminder?(watch: Watch, reminder: BudgetReminder): void;
 }
 
 /** Tracks one opened video from load until the user navigates away. */
@@ -138,9 +140,11 @@ export class Watch {
     const current = this.tracker.current();
     const sessions: WatchSession[] = [...this.tracker.drainClosed(), ...(current ? [current] : [])];
     for (const session of sessions) {
-      sendToBackground({ type: "video:heartbeat", info: this.info, session, positionSec: this.lastContentPosition }).catch(
-        (err: unknown) => console.warn("[iYTDB] heartbeat failed", err),
-      );
+      sendToBackground({ type: "video:heartbeat", info: this.info, session, positionSec: this.lastContentPosition })
+        .then((res) => {
+          if (res?.reminder && !this.stopped) this.hooks.onBudgetReminder?.(this, res.reminder);
+        })
+        .catch((err: unknown) => console.warn("[iYTDB] heartbeat failed", err));
     }
   }
 

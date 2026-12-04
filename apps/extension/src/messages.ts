@@ -24,6 +24,7 @@ export type ContentMessage =
   | { type: "channels:fill" }
   | { type: "channel:context"; channelId?: string; handle?: string; name?: string }
   | { type: "watched:list" }
+  | { type: "budget:snooze"; minutes: number }
   | { type: "lists:for-video"; videoId: string }
   | { type: "lists:set"; info: VideoInfo; listIds: string[]; note?: string; newListName?: string }
   | { type: "app:sync"; data: ExportFile };
@@ -62,6 +63,12 @@ export interface VideoContext {
   title: string | null;
 }
 
+/** Sent with a heartbeat once today's watch time passes the daily budget. */
+export interface BudgetReminder {
+  usedSec: number;
+  limitSec: number;
+}
+
 /** What iYTDB knows about a creator, for their YouTube channel page. */
 export interface ChannelContext {
   /** The creator as stored, if you have watched or logged anything of theirs. */
@@ -80,7 +87,7 @@ export interface ListsForVideo {
 
 export interface ResponseMap {
   "video:open": OpenVideoResponse;
-  "video:heartbeat": HeartbeatResult | null;
+  "video:heartbeat": (HeartbeatResult & { reminder?: BudgetReminder }) | null;
   "video:metadata": null;
   "video:context": VideoContext;
   "diary:save": DiaryEntry;
@@ -90,6 +97,7 @@ export interface ResponseMap {
   "channels:fill": null;
   "channel:context": ChannelContext;
   "watched:list": { videoIds: string[] };
+  "budget:snooze": null;
   "lists:for-video": ListsForVideo;
   "lists:set": ListsForVideo;
   "app:sync": ExportFile;

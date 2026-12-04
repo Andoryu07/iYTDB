@@ -6,6 +6,8 @@ import {
   hasVideo,
   setVideoLists,
   sortLists,
+  toDayKey,
+  watchedTodaySec,
   exportSnapshot,
   IndexedDBStore,
   loadSnapshot,
@@ -19,7 +21,7 @@ import {
 } from "@iytdb/core";
 import { ChannelDetailsFiller, VideoChannelChecker } from "./channel-details";
 import { matchesPattern } from "./match-pattern";
-import { PENDING_IMPORT_KEY, type ChannelContext, type ContentMessage, type ListsForVideo, type OpenVideoResponse, type PendingImport, type ResponseMap, type VideoContext } from "./messages";
+import { PENDING_IMPORT_KEY, type BudgetReminder, type ChannelContext, type ContentMessage, type ListsForVideo, type OpenVideoResponse, type PendingImport, type ResponseMap, type VideoContext } from "./messages";
 
 const store = new IndexedDBStore();
 const recorder = new Recorder(store);
@@ -133,6 +135,33 @@ async function listsForVideo(videoId: string): Promise<ListsForVideo> {
   };
 }
 
+let lastBudgetCheck = 0;
+
+/**
+ * Once today's watch time passes the daily budget, returns a reminder: once a
+ * day, or again after the user snoozes it. Checked at most once a minute.
+ */
+async function budgetReminder(): Promise<BudgetReminder | undefined> {
+  const settings = await store.getSettings();
+  if (!settings.dailyLimitMin) return undefined;
+  const now = Date.now();
+  if (now - lastBudgetCheck < 60_000) return undefined;
+  lastBudgetCheck = now;
+  const today = toDayKey(now);
+  const { budgetRemindedOn, budgetSnoozeUntil = 0 } = (await chrome.storage.local.get(["budgetRemindedOn", "budgetSnoozeUntil"])) as {
+    budgetRemindedOn?: string;
+    budgetSnoozeUntil?: number;
+  };
+  if (now < budgetSnoozeUntil) return undefined;
+  if (budgetRemindedOn === today && !budgetSnoozeUntil) return undefined;
+  const [sessions, progress, videos] = await Promise.all([store.getAll("sessions"), store.getAll("progress"), store.getAll("videos")]);
+  const usedSec = watchedTodaySec({ sessions, progress, videos }, now);
+  const limitSec = settings.dailyLimitMin * 60;
+  if (usedSec < limitSec) return undefined;
+  await chrome.storage.local.set({ budgetRemindedOn: today, budgetSnoozeUntil: 0 });
+  return { usedSec, limitSec };
+}
+
 async function handle(message: ContentMessage, senderUrl?: string): Promise<ResponseMap[ContentMessage["type"]]> {
   switch (message.type) {
     case "video:open": {
@@ -150,7 +179,8 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
       const result = await recorder.heartbeat(message.info, session, message.positionSec);
       // A finished video was just logged: let open pages (Log button, tags, ring) catch up.
       if (result?.diaryEntry) await diaryChanged();
-      return result;
+      const reminder = result ? await budgetReminder() : undefined;
+      return result && reminder ? { ...result, reminder } : result;
     }
     case "video:metadata": {
       await recorder.saveMetadata(message.info);
@@ -197,6 +227,9 @@ async function handle(message: ContentMessage, senderUrl?: string): Promise<Resp
       await setVideoLists(store, message.info.videoId, ids, message.note);
       return listsForVideo(message.info.videoId);
     }
+    case "budget:snooze":
+      await chrome.storage.local.set({ budgetSnoozeUntil: Date.now() + message.minutes * 60_000 });
+      return null;
     case "watched:list": {
       const diary = await store.getAll("diary");
       return { videoIds: [...new Set(diary.map((e) => e.videoId))] };

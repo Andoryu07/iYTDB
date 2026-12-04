@@ -299,5 +299,35 @@ await lockupReview.getByText("Lockup video 0", { exact: true }).waitFor();
 await lockupReview.getByText("Lockup Creator · 4:00").first().waitFor();
 console.log("Collected a playlist in the newer layout");
 
+// Daily budget: a gentle reminder on YouTube once today's watch time passes it.
+{
+  const settingsPage = await context.newPage();
+  await settingsPage.goto(`chrome-extension://${extensionId}/dashboard.html#/settings`);
+  await settingsPage.getByLabel("Daily time budget").selectOption("15");
+  await settingsPage.waitForTimeout(300);
+  // Lower it below today's watch time directly (the menu starts at 15 minutes).
+  await settingsPage.evaluate(async () => {
+    const db = await new Promise((res) => {
+      const r = indexedDB.open("iytdb");
+      r.onsuccess = () => res(r.result);
+    });
+    const meta = await new Promise((res) => {
+      const req = db.transaction("meta").objectStore("meta").get("settings");
+      req.onsuccess = () => res(req.result);
+    });
+    const tx = db.transaction("meta", "readwrite");
+    tx.objectStore("meta").put({ ...meta, dailyLimitMin: 1 }, "settings");
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  });
+  await settingsPage.close();
+}
+await page.goto(`https://www.youtube.com/watch?v=${VIDEO_ID}`);
+await page.evaluate(() => window.__play());
+await page.locator("#movie_player [data-iytdb=toast]").waitFor({ state: "attached", timeout: 20_000 });
+const remindedOn = await worker.evaluate(() => chrome.storage.local.get("budgetRemindedOn"));
+assert.ok(remindedOn.budgetRemindedOn, "reminder recorded for today");
+console.log("Daily budget reminder shown");
+
 await context.close();
 console.log(`OK (extension ${extensionId})`);
